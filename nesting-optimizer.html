@@ -320,14 +320,14 @@ canvas{display:block;margin:10px auto;background:#fff;box-shadow:0 1px 3px rgba(
     <div style="border-top:1px solid #eee;padding-top:8px;margin-top:4px">
       <div style="font-size:11px;font-weight:600;color:#333;margin-bottom:6px">Label Details</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:11px">
-        <div class="modal-row"><label>Work Order:</label><input type="text" id="stWorkOrder" value="" placeholder="e.g. SFI 091 - Mr Joyal" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
-        <div class="modal-row"><label>Room Name:</label><input type="text" id="stRoomName" value="" placeholder="e.g. KITCHEN" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
-        <div class="modal-row"><label>Cabinet Name:</label><input type="text" id="stCabinetName" value="" placeholder="e.g. Countertop Ply Ripper" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
-        <div class="modal-row"><label>Company:</label><input type="text" id="stCompany" value="" placeholder="e.g. ELENZA" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
-        <div class="modal-row"><label>Ext. Finish:</label><input type="text" id="stExtFinish" value="Fabric" placeholder="e.g. Fabric" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
-        <div class="modal-row"><label>Int. Finish:</label><input type="text" id="stIntFinish" value="Fabric" placeholder="e.g. Fabric" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
-        <div class="modal-row"><label>Operations:</label><input type="text" id="stOperations" value="None" placeholder="e.g. None" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
-        <div class="modal-row"><label>Premil/Side:</label><input type="text" id="stPremil" value="0.5_0.5_0.5_0.5" placeholder="e.g. 0.5_0.5_0.5_0.5" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Work Order:</label><input type="text" id="stWorkOrder" value="" placeholder="" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Room Name:</label><input type="text" id="stRoomName" value="" placeholder="" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Cabinet Name:</label><input type="text" id="stCabinetName" value="" placeholder="" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Company:</label><input type="text" id="stCompany" value="" placeholder="" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Ext. Finish:</label><input type="text" id="stExtFinish" value="" placeholder="" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Int. Finish:</label><input type="text" id="stIntFinish" value="" placeholder="" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Operations:</label><input type="text" id="stOperations" value="" placeholder="" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Premil/Side:</label><input type="text" id="stPremil" value="" placeholder="" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
       </div>
     </div>
     <div style="border-top:1px solid #eee;padding-top:8px;margin-top:8px;font-size:11px;color:#555">
@@ -495,10 +495,10 @@ function generateStickers(){
   var roomName=$('stRoomName').value||'';
   var cabinetName=$('stCabinetName').value||'';
   var companyName=$('stCompany').value||'';
-  var extFinish=$('stExtFinish').value||'Fabric';
-  var intFinish=$('stIntFinish').value||'Fabric';
-  var operations=$('stOperations').value||'None';
-  var premil=$('stPremil').value||'0.5_0.5_0.5_0.5';
+  var extFinish=$('stExtFinish').value||'';
+  var intFinish=$('stIntFinish').value||'';
+  var operations=$('stOperations').value||'';
+  var premil=$('stPremil').value||'';
   var showLabel=$('stShowLabel').checked;
   var showSize=$('stShowSize').checked;
   var showMat=$('stShowMaterial').checked;
