@@ -305,44 +305,42 @@ canvas{display:block;margin:10px auto;background:#fff;box-shadow:0 1px 3px rgba(
   </div>
 </div>
 <div class="modal-overlay" id="stickerModal">
-  <div class="modal" style="max-width:500px">
+  <div class="modal" style="max-width:550px">
     <h3>Print Stickers</h3>
-    <div class="modal-row"><label>Printer Type:</label>
-      <select id="stickerPrinter" style="padding:4px;border:1px solid #bbb;border-radius:3px;font-size:12px;width:120px">
-        <option value="roll">Roll Printer</option>
-        <option value="regular">Regular Printer (A4)</option>
-      </select>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px;margin-bottom:10px">
+      <div class="modal-row"><label>Printer:</label>
+        <select id="stickerPrinter" style="padding:4px;border:1px solid #bbb;border-radius:3px;font-size:12px;width:120px">
+          <option value="roll">Roll Printer</option>
+          <option value="regular">Regular Printer (A4)</option>
+        </select>
+      </div>
+      <div class="modal-row" id="stickerColsRow"><label>Labels/Row:</label><input type="number" id="stickerCols" value="4" min="1" max="10"></div>
+      <div class="modal-row" id="stickerGapRow"><label>Gap:</label><input type="number" id="stickerGap" value="3" min="0" max="20"> mm</div>
     </div>
-    <div class="modal-row"><label>Sticker Width:</label><input type="number" id="stickerW" value="76.2" min="20" max="200"> mm (3″)</div>
-    <div class="modal-row"><label>Sticker Height:</label><input type="number" id="stickerH" value="50.8" min="15" max="150"> mm (2″)</div>
-    <div class="modal-row"><label>QR Code Size:</label>
-      <select id="stickerQRSize" style="padding:4px;border:1px solid #bbb;border-radius:3px;font-size:12px;width:120px">
-        <option value="small">Small (15mm)</option>
-        <option value="medium" selected>Medium (20mm)</option>
-        <option value="large">Large (25mm)</option>
-      </select>
+    <div style="border-top:1px solid #eee;padding-top:8px;margin-top:4px">
+      <div style="font-size:11px;font-weight:600;color:#333;margin-bottom:6px">Label Details</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:11px">
+        <div class="modal-row"><label>Work Order:</label><input type="text" id="stWorkOrder" value="" placeholder="e.g. SFI 091 - Mr Joyal" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Room Name:</label><input type="text" id="stRoomName" value="" placeholder="e.g. KITCHEN" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Cabinet Name:</label><input type="text" id="stCabinetName" value="" placeholder="e.g. Countertop Ply Ripper" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Company:</label><input type="text" id="stCompany" value="" placeholder="e.g. ELENZA" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Ext. Finish:</label><input type="text" id="stExtFinish" value="Fabric" placeholder="e.g. Fabric" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Int. Finish:</label><input type="text" id="stIntFinish" value="Fabric" placeholder="e.g. Fabric" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Operations:</label><input type="text" id="stOperations" value="None" placeholder="e.g. None" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+        <div class="modal-row"><label>Premil/Side:</label><input type="text" id="stPremil" value="0.5_0.5_0.5_0.5" placeholder="e.g. 0.5_0.5_0.5_0.5" style="flex:1;padding:3px;border:1px solid #ccc;border-radius:3px;font-size:11px"></div>
+      </div>
     </div>
-    <div class="modal-row"><label>Border Style:</label>
-      <select id="stickerBorder" style="padding:4px;border:1px solid #bbb;border-radius:3px;font-size:12px;width:120px">
-        <option value="solid" selected>Solid</option>
-        <option value="dashed">Dashed</option>
-        <option value="dotted">Dotted</option>
-        <option value="thick">Thick (2px)</option>
-      </select>
+    <div style="border-top:1px solid #eee;padding-top:8px;margin-top:8px;font-size:11px;color:#555">
+      <b>Show on label:</b>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+        <label style="display:flex;align-items:center;gap:3px"><input type="checkbox" id="stShowLabel" checked> Label</label>
+        <label style="display:flex;align-items:center;gap:3px"><input type="checkbox" id="stShowSize" checked> Cut Size</label>
+        <label style="display:flex;align-items:center;gap:3px"><input type="checkbox" id="stShowMaterial" checked> Material</label>
+        <label style="display:flex;align-items:center;gap:3px"><input type="checkbox" id="stShowQR" checked> QR Code</label>
+        <label style="display:flex;align-items:center;gap:3px"><input type="checkbox" id="stShowEB" checked> EB Borders</label>
+      </div>
     </div>
-    <div class="modal-row" id="stickerColsRow"><label>Labels per Row:</label><input type="number" id="stickerCols" value="4" min="1" max="10"></div>
-    <div class="modal-row" id="stickerGapRow"><label>Gap Between:</label><input type="number" id="stickerGap" value="3" min="0" max="20"> mm</div>
-    <div style="margin:10px 0;font-size:11px;color:#555">
-      <b>Show on sticker:</b><br>
-      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowLabel" checked> Label</label>
-      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowSize" checked> Dimensions (W×H)</label>
-      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowMaterial" checked> Material</label>
-      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowThickness" checked> Thickness</label>
-      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowSheet" checked> Sheet #</label>
-      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowQty" checked> Quantity</label>
-      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowBarcode"> Barcode</label>
-    </div>
-    <div class="modal-actions">
+    <div class="modal-actions" style="margin-top:12px">
       <button class="btn btn-green" onclick="generateStickers()">Generate & Print</button>
       <button class="btn" onclick="closeStickerModal()">Cancel</button>
     </div>
@@ -478,99 +476,157 @@ function parseAndImportPieces(text){
 }
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('show'),3000)}
 $('toast').addEventListener('click',function(){this.classList.remove('show')});
-function openStickerModal(){if(!results.length){toast('Run nesting first');return}$('stickerPrinter').onchange=()=>{const isRoll=$('stickerPrinter').value==='roll';$('stickerColsRow').style.display=isRoll?'none':'flex';$('stickerGapRow').style.display=isRoll?'none':'flex'};$('stickerPrinter').onchange();$('stickerModal').classList.add('show')}
+function openStickerModal(){
+  if(!results.length){toast('Run nesting first');return}
+  $('stickerPrinter').onchange=function(){
+    var isRoll=$('stickerPrinter').value==='roll';
+    $('stickerColsRow').style.display=isRoll?'none':'flex';
+    $('stickerGapRow').style.display=isRoll?'none':'flex';
+  };
+  $('stickerPrinter').onchange();
+  $('stickerModal').classList.add('show');
+}
 function closeStickerModal(){$('stickerModal').classList.remove('show')}
 function generateStickers(){
   if(!results.length){toast('Run nesting first');return}
-  const printer=$('stickerPrinter').value;
-  const sw=+$('stickerW').value||76.2;const sh=+$('stickerH').value||50.8;
-  const cols=+$('stickerCols').value||4;const gap=+$('stickerGap').value||3;
-  const qrSize=$('stickerQRSize').value;
-  const borderStyle=$('stickerBorder').value;
-  const showLabel=$('stShowLabel').checked;const showSize=$('stShowSize').checked;
-  const showMat=$('stShowMaterial').checked;const showThick=$('stShowThickness').checked;
-  const showSheet=$('stShowSheet').checked;const showQty=$('stShowQty').checked;
-  const showBarcode=$('stShowBarcode').checked;
-  const qrPx=qrSize==='small'?40:qrSize==='large'?65:50;
-  let stickers=[];
-  results.forEach((r,si)=>{
-    r.placedPieces.forEach(p=>{
-      stickers.push({label:p.label||'',w:p.origWid,h:p.origLen,material:p.material,thickness:p.thickness||'',sheet:si+1,x:Math.round(p.x),y:Math.round(p.y)});
+  var printer=$('stickerPrinter').value;
+  var cols=+$('stickerCols').value||4;var gap=+$('stickerGap').value||3;
+  var workOrder=$('stWorkOrder').value||'';
+  var roomName=$('stRoomName').value||'';
+  var cabinetName=$('stCabinetName').value||'';
+  var companyName=$('stCompany').value||'';
+  var extFinish=$('stExtFinish').value||'Fabric';
+  var intFinish=$('stIntFinish').value||'Fabric';
+  var operations=$('stOperations').value||'None';
+  var premil=$('stPremil').value||'0.5_0.5_0.5_0.5';
+  var showLabel=$('stShowLabel').checked;
+  var showSize=$('stShowSize').checked;
+  var showMat=$('stShowMaterial').checked;
+  var showQR=$('stShowQR').checked;
+  var showEB=$('stShowEB').checked;
+  var stickers=[];
+  results.forEach(function(r,si){
+    r.placedPieces.forEach(function(p){
+      stickers.push({
+        label:p.label||'',
+        w:p.origWid,h:p.origLen,
+        cutW:Math.round(p.origWid*10)/10,
+        cutH:Math.round(p.origLen*10)/10,
+        finW:p.origWid,finH:p.origLen,
+        material:p.material,
+        thickness:p.thickness||settings.sheetThick,
+        sheet:si+1,
+        x:Math.round(p.x),y:Math.round(p.y),
+        ebT:p.ebT||'\u2014',ebR:p.ebR||'\u2014',ebB:p.ebB||'\u2014',ebL:p.ebL||'\u2014'
+      });
     });
   });
   if(!stickers.length){toast('No pieces to print');return}
-  const borderCSS={
-    solid:'border:1.5px solid #222;',
-    dashed:'border:1.5px dashed #555;',
-    dotted:'border:2px dotted #555;',
-    thick:'border:2.5px solid #000;'
-  }[borderStyle];
-  let html='<!DOCTYPE html><html><head><title>Stickers</title>';
-  html+='<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>';
-  html+='<style>';
-  html+='@page{margin:5mm}body{margin:0;padding:0;font-family:Arial,sans-serif;font-size:10px}';
-  html+='*{box-sizing:border-box}';
+  var sw=120;var sh=90;
+  var html2='<!DOCTYPE html><html><head><title>Stickers</title>';
+  html2+='<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>';
+  html2+='<style>';
+  html2+='@page{margin:3mm}body{margin:0;padding:0;font-family:Arial,sans-serif;font-size:9px;background:#fff}';
+  html2+='*{box-sizing:border-box;margin:0;padding:0}';
   if(printer==='roll'){
-    html+='.sticker{'+borderCSS+'border-radius:4px;padding:4px 6px;margin-bottom:'+gap+'mm;width:'+sw+'mm;height:'+sh+'mm;overflow:hidden;page-break-inside:avoid;display:flex;flex-direction:row;align-items:center;gap:6px;background:#fff}';
-    html+='.sticker-text{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;text-align:left}';
-    html+='.sticker-qr{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:'+qrPx+'px;height:'+qrPx+'px}';
-    html+='.sticker-qr canvas,.sticker-qr img{width:'+qrPx+'px!important;height:'+qrPx+'px!important!important}';
-    html+='.sticker .label{font-size:12px;font-weight:bold;margin-bottom:2px;color:#000;line-height:1.2;text-align:left}';
-    html+='.sticker .size{font-size:9px;color:#333;font-weight:600;text-align:left}';
-    html+='.sticker .mat{font-size:8px;color:#555;margin-top:2px;text-align:left}';
-    html+='.sticker .info{font-size:7px;color:#777;margin-top:1px;text-align:left}';
-    html+='@media print{body{margin:0;padding:0}}';
+    html2+='.sticker-page{display:flex;flex-direction:column;align-items:center}';
+    html2+='.sticker{width:'+sw+'mm;height:'+sh+'mm;border:2px solid #000;position:relative;margin-bottom:'+gap+'mm;overflow:hidden;page-break-inside:avoid;background:#fff;padding:0;display:flex;flex-direction:column}';
   }else{
-    html+='.page{width:210mm;height:297mm;padding:10mm;page-break-after:always;display:flex;flex-direction:column;align-items:center}';
-    html+='.grid{display:grid;grid-template-columns:repeat('+cols+','+sw+'mm);grid-auto-rows:'+sh+'mm;gap:'+gap+'mm;justify-content:center;align-content:start}';
-    html+='.sticker{'+borderCSS+'border-radius:4px;padding:4px 6px;overflow:hidden;display:flex;flex-direction:row;align-items:center;gap:6px;background:#fff}';
-    html+='.sticker-text{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;text-align:left}';
-    html+='.sticker-qr{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:'+qrPx+'px;height:'+qrPx+'px}';
-    html+='.sticker-qr canvas,.sticker-qr img{width:'+qrPx+'px!important;height:'+qrPx+'px!important}';
-    html+='.sticker .label{font-size:11px;font-weight:bold;margin-bottom:2px;color:#000;line-height:1.2;text-align:left}';
-    html+='.sticker .size{font-size:9px;color:#333;font-weight:600;text-align:left}';
-    html+='.sticker .mat{font-size:8px;color:#555;margin-top:2px;text-align:left}';
-    html+='.sticker .info{font-size:7px;color:#777;margin-top:1px;text-align:left}';
-    html+='@media print{.page{margin:0;padding:10mm}.page:last-child{page-break-after:auto}}';
+    html2+='.sticker-page{width:210mm;height:297mm;padding:8mm;page-break-after:always;display:flex;flex-direction:column;align-items:center;align-content:start}';
+    html2+='.sticker-grid{display:grid;grid-template-columns:repeat('+cols+',120mm);grid-auto-rows:90mm;gap:'+gap+'mm;justify-content:center}';
+    html2+='.sticker{width:120mm;height:90mm;border:2px solid #000;position:relative;overflow:hidden;background:#fff;padding:0;display:flex;flex-direction:column}';
   }
-  html+='</style></head><body>';
-  const addSticker=(s,id)=>{
-    let h='<div class="sticker">';
-    h+='<div class="sticker-text">';
-    if(showLabel&&s.label)h+='<div class="label">'+s.label+'</div>';
-    if(showSize)h+='<div class="size">W: '+s.w+'mm × H: '+s.h+'mm</div>';
-    if(showMat&&s.material)h+='<div class="mat">Material: '+s.material+'</div>';
-    if(showThick&&s.thickness)h+='<div class="info">Thickness: '+s.thickness+'mm</div>';
-    if(showSheet)h+='<div class="info">Sheet #'+s.sheet+' | Pos: X('+s.x+') Y('+s.y+')</div>';
-    if(showQty)h+='<div class="info">Qty: 1</div>';
+  html2+='.eb-top{position:absolute;top:0;left:0;right:0;height:10mm;border-bottom:1.5px solid #000;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:600;z-index:2}';
+  html2+='.eb-bottom{position:absolute;bottom:0;left:0;right:0;height:10mm;border-top:1.5px solid #000;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:600;z-index:2}';
+  html2+='.eb-left{position:absolute;top:0;left:0;bottom:0;width:10mm;border-right:1.5px solid #000;display:flex;align-items:center;justify-content:center;z-index:2}';
+  html2+='.eb-left span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:8px;font-weight:600;white-space:nowrap}';
+  html2+='.eb-right{position:absolute;top:0;right:0;bottom:0;width:10mm;border-left:1.5px solid #000;display:flex;align-items:center;justify-content:center;z-index:2}';
+  html2+='.eb-right span{writing-mode:vertical-rl;font-size:8px;font-weight:600;white-space:nowrap}';
+  html2+='.label-body{position:absolute;top:10mm;left:10mm;right:10mm;bottom:10mm;display:flex;gap:6px;padding:4px}';
+  html2+='.label-qr{flex-shrink:0;width:55px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:2px}';
+  html2+='.label-qr .qr-id{font-size:6px;color:#555;margin-top:2px;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:1px}';
+  html2+='.label-qr canvas,.label-qr img{width:50px!important;height:50px!important}';
+  html2+='.label-content{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}';
+  html2+='.label-title{font-size:11px;font-weight:800;margin-bottom:2px;color:#000;line-height:1.1}';
+  html2+='.label-subtitle{font-size:8px;color:#333;margin-bottom:3px;font-weight:600}';
+  html2+='.label-table{font-size:8px;line-height:1.4}';
+  html2+='.label-table .row{display:flex;gap:4px}';
+  html2+='.label-table .key{color:#555;min-width:70px;flex-shrink:0}';
+  html2+='.label-table .val{font-weight:700;color:#000}';
+  html2+='.label-company{position:absolute;bottom:2px;right:4px;font-size:7px;color:#888;font-style:italic;text-align:right}';
+  html2+='@media print{body{margin:0;padding:0}.sticker-page{margin:0;padding:0}.sticker-page:last-child{page-break-after:auto}}';
+  html2+='</style></head><body>';
+  var qrIdx=0;
+  function makeEBText(ebType,pieceLen,thickness){
+    if(!ebType||ebType==='\u2014')return'';
+    return thickness+'mm EB '+ebType+' x '+pieceLen.toFixed(1)+'mm';
+  }
+  function addSticker(s,idx){
+    var qrId='qr_'+idx;
+    var h='<div class="sticker">';
+    h+='<div class="eb-top">'+(showEB?makeEBText(s.ebT,s.w,s.thickness):'')+'</div>';
+    h+='<div class="eb-bottom">'+(showEB?makeEBText(s.ebB,s.w,s.thickness):'')+'</div>';
+    h+='<div class="eb-left"><span>'+(showEB?makeEBText(s.ebL,s.h,s.thickness):'')+'</span></div>';
+    h+='<div class="eb-right"><span>'+(showEB?makeEBText(s.ebR,s.h,s.thickness):'')+'</span></div>';
+    h+='<div class="label-body">';
+    if(showQR){
+      h+='<div class="label-qr">';
+      h+='<div id="'+qrId+'"></div>';
+      h+='<div class="qr-id">'+genStickerCode()+'</div>';
+      h+='</div>';
+    }
+    h+='<div class="label-content">';
+    if(workOrder)h+='<div class="label-subtitle">('+workOrder+')</div>';
+    var title=s.label||('Sheet '+s.sheet+' #'+(idx+1));
+    h+='<div class="label-title">'+title+'</div>';
+    h+='<div class="label-table">';
+    if(workOrder)h+='<div class="row"><span class="key">Work Order</span><span class="val">'+workOrder+'</span></div>';
+    if(roomName)h+='<div class="row"><span class="key">Room Name</span><span class="val">'+roomName+'</span></div>';
+    if(cabinetName)h+='<div class="row"><span class="key">Cabinet Name</span><span class="val">'+cabinetName+'</span></div>';
+    if(showSize)h+='<div class="row"><span class="key">Cut Size</span><span class="val">'+s.cutW+' x '+s.cutH+' x '+s.thickness+'</span></div>';
+    if(showSize)h+='<div class="row"><span class="key">Finished Size</span><span class="val">'+s.finW+' x '+s.finH+' x '+s.thickness+'</span></div>';
+    if(showMat&&s.material)h+='<div class="row"><span class="key">Core Material</span><span class="val">'+s.material+'</span></div>';
+    if(extFinish)h+='<div class="row"><span class="key">External Finish</span><span class="val">'+extFinish+'</span></div>';
+    if(intFinish)h+='<div class="row"><span class="key">Internal Finish</span><span class="val">'+intFinish+'</span></div>';
+    if(operations)h+='<div class="row"><span class="key">Operations</span><span class="val">'+operations+'</span></div>';
+    if(premil)h+='<div class="row"><span class="key">Premil. by side</span><span class="val">'+premil+'</span></div>';
     h+='</div>';
-    if(showBarcode)h+='<div class="sticker-qr"><div id="'+id+'"></div></div>';
     h+='</div>';
+    if(companyName)h+='<div class="label-company">'+companyName+'</div>';
+    h+='</div></div></div>';
     return h;
-  };
+  }
+  function genStickerCode(){
+    var chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    var code='';
+    for(var i=0;i<8;i++)code+=chars.charAt(Math.floor(Math.random()*chars.length));
+    return code;
+  }
   if(printer==='roll'){
-    stickers.forEach((s,idx)=>{html+=addSticker(s,'qr'+idx)});
+    html2+='<div class="sticker-page">';
+    stickers.forEach(function(s,idx){html2+=addSticker(s,idx)});
+    html2+='</div>';
   }else{
-    const perPage=cols*Math.floor(277/(sh+gap));
-    for(let i=0;i<stickers.length;i+=perPage){
-      html+='<div class="page"><div class="grid">';
-      const end=Math.min(i+perPage,stickers.length);
-      for(let j=i;j<end;j++){html+=addSticker(stickers[j],'qr'+j)}
-      html+='</div></div>';
+    var perPage=cols*Math.floor(277/93);
+    for(var i=0;i<stickers.length;i+=perPage){
+      html2+='<div class="sticker-page"><div class="sticker-grid">';
+      var end=Math.min(i+perPage,stickers.length);
+      for(var j=i;j<end;j++){html2+=addSticker(stickers[j],j)}
+      html2+='</div></div>';
     }
   }
-  html+='<script>';
-  html+='document.addEventListener("DOMContentLoaded",function(){';
-  stickers.forEach((s,idx)=>{
-    if(showBarcode){
-      const qrData='Label:'+s.label+'|W:'+s.w+'|H:'+s.h+'|Mat:'+s.material+'|Thick:'+s.thickness+'|Sheet:'+s.sheet+'|X:'+s.x+'|Y:'+s.y;
-      html+='try{new QRCode(document.getElementById("qr'+idx+'"),{text:"'+qrData.replace(/"/g,'&quot;')+'",width:'+qrPx+',height:'+qrPx+',colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})}catch(e){document.getElementById("qr'+idx+'").innerHTML="<span style=\\"font-size:6px;color:#999\\">QR Error</span>"}';
+  html2+='<script>';
+  html2+='document.addEventListener("DOMContentLoaded",function(){';
+  stickers.forEach(function(s,idx){
+    if(showQR){
+      var qrData='Label:'+s.label+'|W:'+s.w+'|H:'+s.h+'|Mat:'+s.material+'|Sheet:'+s.sheet;
+      html2+='try{new QRCode(document.getElementById("qr_'+idx+'"),{text:"'+qrData.replace(/"/g,'&quot;')+'",width:50,height:50,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})}catch(e){}';
     }
   });
-  html+='});<\/script>';
-  html+='</body></html>';
-  const win=window.open('','_blank');
-  win.document.write(html);win.document.close();
+  html2+='});<\/script>';
+  html2+='</body></html>';
+  var win=window.open('','_blank');
+  win.document.write(html2);win.document.close();
   closeStickerModal();
   toast(stickers.length+' stickers ready');
 }
