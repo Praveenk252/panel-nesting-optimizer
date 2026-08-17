@@ -1,0 +1,1435 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Nesting Optimizer</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--accent:#2563eb;--accent-light:#eff6ff;--bg:#f8fafc;--border:#e2e8f0;--header-bg:#fff;--text:#1e293b;--row-hover:#f1f5f9;--row-select:#dbeafe;--success:#16a34a;--danger:#dc2626;--muted:#64748b;--surface:#fff}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;color:var(--text);background:var(--bg);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.header{display:flex;align-items:center;gap:4px;padding:6px 12px;background:var(--header-bg);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.header .logo{font-size:13px;font-weight:700;color:var(--text);margin-right:8px;white-space:nowrap}
+.header .sep{width:1px;height:18px;background:var(--border);margin:0 4px}
+.btn{padding:5px 10px;border:1px solid var(--border);background:var(--surface);border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap;transition:all .15s;font-weight:500}
+.btn:hover{background:var(--row-hover);border-color:#cbd5e1}
+.btn:active{transform:scale(0.97)}
+.btn-sm{padding:3px 7px;font-size:11px;border-radius:4px}
+.btn-green{background:var(--success);color:#fff;border-color:var(--success)}.btn-green:hover{background:#15803d}
+.btn-red{background:var(--danger);color:#fff;border-color:var(--danger)}.btn-red:hover{background:#b91c1c}
+.btn-accent{background:var(--accent);color:#fff;border-color:var(--accent)}.btn-accent:hover{background:#1d4ed8}
+.badge{background:var(--muted);color:#fff;border-radius:10px;padding:2px 8px;font-size:11px;margin-left:4px;font-weight:500}
+.main{display:flex;flex:1;overflow:hidden;min-height:0}
+.left-panel{width:420px;min-width:320px;display:flex;flex-direction:column;border-right:1px solid var(--border);overflow:hidden;background:var(--surface)}
+.table-section{display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:0}
+.table-header{display:flex;align-items:center;gap:3px;padding:6px 8px;background:#f8fafc;border-bottom:1px solid var(--border);flex-shrink:0}
+.table-header span{font-weight:600;font-size:12px;flex:1;color:var(--text);text-transform:uppercase;letter-spacing:0.5px}
+.table-wrap{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th{position:sticky;top:0;background:#f1f5f9;border-bottom:2px solid var(--border);padding:6px 8px;text-align:center;white-space:nowrap;z-index:1;font-weight:600;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.3px}
+td{border-bottom:1px solid var(--border);padding:4px 6px;text-align:center;white-space:nowrap}
+tr:hover td{background:var(--row-hover)}
+tr.selected td{background:var(--row-select)}
+td input,td select{border:none;background:transparent;font-size:12px;font-family:inherit;width:100%;text-align:center;padding:2px 4px;border-radius:3px}
+td input[type=number]{min-width:45px}
+td input:focus,td select:focus{outline:2px solid var(--accent);background:#fff}
+td input.invalid{background:#fef2f2;color:var(--danger);font-weight:600}
+.btn-del{width:22px;height:22px;border:none;background:transparent;color:var(--muted);border-radius:4px;cursor:pointer;font-size:14px;padding:0;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.btn-del:hover{background:#fef2f2;color:var(--danger)}
+.right-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;background:var(--surface)}
+.sheet-tabs{display:flex;gap:2px;padding:6px 8px;background:#f8fafc;border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto;flex-wrap:wrap}
+.sheet-tab{padding:5px 14px;border:1px solid var(--border);background:var(--surface);border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;transition:all .15s}
+.sheet-tab:hover{background:var(--row-hover)}
+.sheet-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.display-options{display:flex;align-items:center;gap:12px;padding:6px 10px;background:#f8fafc;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.display-options label{font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px;color:var(--muted)}
+.display-options input[type=checkbox]{accent-color:var(--accent)}
+.canvas-wrap{flex:1;overflow:auto;position:relative;background:#f1f5f9;-webkit-overflow-scrolling:touch;min-height:0}
+canvas{display:block;margin:10px auto;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);border-radius:4px}
+.sheet-info{padding:6px 12px;background:#f8fafc;border-top:1px solid var(--border);font-size:12px;flex-shrink:0;color:var(--muted)}
+.stats-bar{display:flex;gap:16px;padding:8px 12px;background:var(--header-bg);border-top:1px solid var(--border);font-size:12px;flex-shrink:0;flex-wrap:wrap}
+.stats-bar .st{display:flex;gap:4px;align-items:center}.stats-bar .st b{color:var(--muted);font-weight:500}
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,.5);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;min-width:380px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1)}
+.modal h3{margin-bottom:16px;font-size:16px;font-weight:600}
+.modal-row{display:flex;align-items:center;margin-bottom:10px}
+.modal-row label{width:170px;font-size:12px;text-align:right;margin-right:10px;flex-shrink:0;color:var(--muted)}
+.modal-row input,.modal-row select{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;transition:border-color .15s}
+.modal-row input:focus,.modal-row select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.modal-row input[type=number]{width:80px}
+.modal-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:0;background:var(--surface);padding:12px 0 0;border-top:1px solid var(--border)}
+.toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:8px 16px;border-radius:8px;font-size:12px;z-index:200;opacity:0;transition:opacity .3s;box-shadow:0 4px 6px -1px rgba(0,0,0,.1)}
+.toast.show{opacity:1}
+.spinner-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.8);backdrop-filter:blur(2px);z-index:150;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+.spinner-overlay.show{display:flex}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ctx-menu{position:fixed;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 6px -1px rgba(0,0,0,.1);z-index:100;display:none;min-width:140px;max-width:90vw;overflow:hidden}
+.ctx-menu div{padding:8px 14px;cursor:pointer;font-size:12px;min-height:36px;display:flex;align-items:center;transition:background .1s}
+.ctx-menu div:hover{background:var(--accent-light)}
+.sep-line{border-top:1px solid var(--border);margin:4px 0}
+.half{display:flex;flex-direction:column;height:50%;border-bottom:1px solid var(--border);min-height:0}
+.half:last-child{flex:1}
+.unplaced-section{border-top:1px solid var(--border);max-height:120px;flex-shrink:0;display:flex;flex-direction:column;overflow:auto;background:#fef2f2}
+.unplaced-header{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#fef2f2;border-bottom:1px solid #fecaca;font-size:11px;color:var(--danger)}
+.unplaced-wrap{flex:1;overflow:auto;padding:4px 8px}
+.unplaced-wrap table{width:100%;font-size:10px;border-collapse:collapse}
+.unplaced-wrap th{background:#fef2f2;color:var(--danger);padding:3px 6px;text-align:left;border-bottom:1px solid #fecaca;font-size:10px}
+.unplaced-wrap td{padding:2px 6px;border-bottom:1px solid #fee;color:var(--muted)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;color:var(--muted);font-size:12px;text-align:center}
+.empty-state .icon{font-size:24px;margin-bottom:8px;opacity:0.5}
+@media(max-width:900px){
+  body{overflow:auto;height:auto}
+  .main{flex-direction:column;overflow:visible}
+  .left-panel{width:100%;min-width:0;border-right:none;border-bottom:1px solid var(--border);max-height:none}
+  .right-panel{min-height:400px}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{min-width:600px}
+  .header{gap:4px;padding:6px}
+  .header .logo{font-size:12px;margin-right:4px}
+  .header .btn{font-size:11px;padding:4px 8px}
+  .stats-bar{gap:6px;padding:4px 8px}
+  .stats-bar .st{font-size:11px}
+  .display-options{gap:8px;padding:4px 8px}
+  .sheet-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .sheet-tab{font-size:11px;padding:4px 10px;flex-shrink:0}
+  .modal{min-width:auto;width:95vw;max-height:90vh;overflow-y:auto;padding:16px}
+  .modal-row{flex-direction:column;align-items:stretch;gap:4px}
+  .modal-row label{width:auto;text-align:left;margin-right:0;font-size:11px;padding-bottom:2px}
+  .modal-row input,.modal-row select{width:100%;font-size:13px;padding:8px}
+  .modal-actions{justify-content:center}
+  .modal-actions .btn{padding:8px 16px;font-size:13px}
+  .half{height:auto;min-height:200px;max-height:none;border-bottom:1px solid var(--border)}
+  .half:last-child{flex:1}
+  .unplaced-section{max-height:150px}
+  .sheet-info{font-size:10px;padding:4px 8px}
+  .table-header .btn{font-size:10px;padding:3px 6px}
+  .table-header span{font-size:11px}
+  .btn-del{width:26px;height:26px;font-size:16px}
+  .canvas-wrap{min-height:300px}
+}
+@media(max-width:600px){
+  body{font-size:12px}
+  .header{gap:3px;padding:4px}
+  .header .btn{font-size:10px;padding:3px 6px}
+  .left-panel{max-height:none}
+  .half{min-height:180px}
+  .stats-bar{gap:4px;padding:3px 6px}
+  .stats-bar .st{font-size:10px}
+  .table-header{gap:2px;padding:3px 4px}
+  .table-header .btn{font-size:9px;padding:2px 5px}
+  table{font-size:11px;min-width:500px}
+  th{font-size:10px;padding:4px 6px}
+  td{padding:2px 4px}
+  td input,td select{font-size:11px}
+  .unplaced-wrap table{font-size:9px}
+  .unplaced-wrap th{font-size:9px}
+  .modal{padding:12px;border-radius:8px}
+  .modal h3{font-size:14px;margin-bottom:12px}
+  .toast{font-size:11px;padding:6px 12px}
+  .canvas-wrap{min-height:250px}
+  .right-panel{min-height:350px}
+}
+@media(min-width:901px)and (max-height:500px){
+  .header{padding:4px 8px}
+  .header .logo{font-size:12px}
+  .left-panel{width:320px;min-width:320px}
+  .half{max-height:45vh}
+  .stats-bar{padding:4px 8px;font-size:11px}
+}
+@media print{
+  .header,.left-panel,.display-options,.sheet-tabs,.unplaced-section,.stats-bar,.sheet-info{display:none!important}
+  .main{display:block!important}
+  .right-panel{width:100%!important}
+  .canvas-wrap{overflow:visible!important;background:#fff!important}
+  canvas{box-shadow:none!important;margin:0!important}
+}
+.zoom-controls{position:absolute;bottom:12px;right:12px;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,0.95);border:1px solid var(--border);border-radius:8px;padding:4px 8px;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,0.1);user-select:none}
+.zoom-controls button{width:28px;height:28px;border:1px solid var(--border);background:var(--surface);border-radius:4px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .15s;color:var(--text)}
+.zoom-controls button:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.zoom-controls .zoom-pct{font-size:11px;min-width:40px;text-align:center;font-weight:600;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="header">
+  <span class="logo">Panel Nesting</span>
+  <button class="btn" onclick="openSettings()" title="Settings (Ctrl+,)">&#9881;</button>
+  <div class="sep"></div>
+  <button class="btn btn-green" onclick="runNesting()" title="Start Nesting (Ctrl+Enter)">&#9654; Nest</button>
+  <button class="btn btn-red" onclick="stopNesting()" title="Stop">&#9632;</button>
+  <div class="sep"></div>
+  <button class="btn" onclick="openPasteModal('pieces')" title="Paste from Excel">Paste</button>
+  <button class="btn" onclick="copyTable('pieces')" title="Copy to clipboard">Copy</button>
+  <div class="sep"></div>
+  <button class="btn btn-accent" onclick="exportDXF()" title="Export DXF">DXF</button>
+  <button class="btn btn-accent" onclick="exportPDF()" title="Export PDF">PDF</button>
+  <button class="btn btn-accent" onclick="exportEBReport()" title="Edge Banding Report">EB Report</button>
+  <button class="btn" onclick="openStickerModal()" title="Print Stickers">Stickers</button>
+  <button class="btn btn-accent" onclick="exportAllSheetsSVG()" title="Export all sheets as SVG">SVG</button>
+  <button class="btn btn-accent" onclick="exportAllSheetsPNG()" title="Export all sheets as PNG">PNG</button>
+  <div class="sep"></div>
+  <button class="btn" onclick="openOffcutModal()" title="Manage Offcuts">Offcuts</button>
+  <button class="btn" onclick="saveSession()" title="Save Session (Ctrl+S)">Save</button>
+  <button class="btn" onclick="openSessionModal()" title="Load Session">Sessions</button>
+  <span class="badge" id="panelCount">0 panels</span>
+</div>
+<div class="main">
+  <div class="left-panel">
+    <div class="table-section half" id="piecesSection">
+      <div class="table-header">
+        <span>Pieces</span>
+        <button class="btn btn-sm" onclick="addPiece()" title="Add piece">+</button>
+        <button class="btn btn-sm" onclick="openImportPieces()" title="Import from file">Import</button>
+        <button class="btn btn-sm" onclick="openPasteModal('pieces')" title="Paste from Excel">Paste</button>
+        <button class="btn btn-sm" onclick="loadExamplePieces()" title="Load example">Example</button>
+        <button class="btn btn-sm" onclick="clearTable('pieces')" title="Clear all">Clear</button>
+      </div>
+      <div class="table-wrap">
+        <table id="piecesTable">
+          <thead><tr>
+            <th>#</th><th>Width</th><th>Height</th><th>Qty</th><th>Thickness</th>
+            <th>Material</th><th>Texture</th><th>Label</th>
+            <th>EB-T</th><th>EB-R</th><th>EB-B</th><th>EB-L</th>
+            <th></th>
+          </tr></thead>
+          <tbody id="piecesBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="table-section half" id="stockSection">
+      <div class="table-header">
+        <span>Stock</span>
+        <button class="btn btn-sm" onclick="addStock()" title="Add stock">+</button>
+        <button class="btn btn-sm" onclick="openPasteModal('stock')" title="Paste from Excel">Paste</button>
+        <button class="btn btn-sm" onclick="loadExampleStock()" title="Load example">Example</button>
+        <button class="btn btn-sm" onclick="clearTable('stock')" title="Clear all">Clear</button>
+      </div>
+      <div class="table-wrap">
+        <table id="stockTable">
+          <thead><tr>
+            <th>#</th><th>Width</th><th>Height</th><th>Qty</th><th>Thickness</th>
+            <th>Material</th><th>Texture</th><th>Label</th>
+            <th>Price</th><th>T</th><th>L</th><th>B</th><th>R</th>
+            <th>PF</th><th>PB</th><th>ET</th><th>ER</th><th>EB</th><th>EL</th>
+            <th>Priority</th><th></th>
+          </tr></thead>
+          <tbody id="stockBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="right-panel">
+    <div class="sheet-tabs" id="sheetTabs"></div>
+    <div class="display-options">
+      <label><input type="checkbox" id="optSize" checked> Size</label>
+      <label><input type="checkbox" id="optWasteSize"> Waste</label>
+      <label><input type="checkbox" id="optLabel" checked> Label</label>
+      <label><input type="checkbox" id="optCutIndex"> Index</label>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="nestCanvas"></canvas>
+      <div class="zoom-controls" id="zoomControls">
+        <button onclick="zoomIn()" title="Zoom In (+)">+</button>
+        <button onclick="zoomOut()" title="Zoom Out (-)">&minus;</button>
+        <button onclick="resetZoom()" title="Reset Zoom (0)" style="font-size:11px;width:auto;padding:0 6px">Reset</button>
+        <span class="zoom-pct" id="zoomPct">100%</span>
+      </div>
+    </div>
+    <div class="sheet-info" id="sheetInfo">No sheets placed yet</div>
+    <div class="stats-bar">
+      <div class="st"><b>Yield:</b> <span id="statYield">0%</span></div>
+      <div class="st"><b>Placed:</b> <span id="statPlaced">0</span></div>
+      <div class="st"><b>Failed:</b> <span id="statUnplaced">0</span></div>
+      <div class="st"><b>Sheets:</b> <span id="statSheets">0</span></div>
+      <div class="st"><b>Waste:</b> <span id="statWaste">0 mm²</span></div>
+      <div class="st"><b>Blade:</b> <span id="statBlade">0 mm</span></div>
+    </div>
+    <div class="unplaced-section" id="unplacedSection" style="display:none">
+      <div class="unplaced-header"><b>Unplaced Pieces</b> <span id="unplacedCount">(0)</span> <button class="btn" onclick="copyUnplaced()" style="margin-left:auto;padding:2px 8px;font-size:11px">Copy</button></div>
+      <div class="unplaced-wrap" id="unplacedList"></div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h3>Settings</h3>
+    <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border)">Nesting</div>
+    <div class="modal-row"><label>Blade kerf:</label><input type="number" id="setKerf" value="4" min="0" max="50"> mm</div>
+    <div class="modal-row"><label>Scan step:</label><input type="number" id="setStep" value="5" min="1" max="50"> mm</div>
+    <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border)">Default Sheet</div>
+    <div class="modal-row"><label>Width:</label><input type="number" id="setSheetW" value="1220" min="100" max="10000"> mm</div>
+    <div class="modal-row"><label>Height:</label><input type="number" id="setSheetL" value="2440" min="100" max="10000"> mm</div>
+    <div class="modal-row"><label>Thickness:</label><input type="number" id="setSheetThick" value="18" min="0" max="100" step="0.1"> mm</div>
+    <div class="modal-row"><label>Material:</label><input type="text" id="setMaterial" value="Costa Maple"></div>
+    <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border)">Trim (per side)</div>
+    <div class="modal-row"><label>Top:</label><input type="number" id="setTrimT" value="0" min="0" max="100"> mm</div>
+    <div class="modal-row"><label>Left:</label><input type="number" id="setTrimL" value="0" min="0" max="100"> mm</div>
+    <div class="modal-row"><label>Bottom:</label><input type="number" id="setTrimB" value="0" min="0" max="100"> mm</div>
+    <div class="modal-row"><label>Right:</label><input type="number" id="setTrimR" value="0" min="0" max="100"> mm</div>
+    <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border)">Edge Banding</div>
+    <div class="modal-row"><label>Allowance (per side):</label><input type="number" id="setEbAllowance" value="30" min="0" max="200"> mm</div>
+    <div class="modal-row"><label>Thickness:</label><input type="number" id="setEbThick" value="0.8" min="0" max="5" step="0.1"> mm</div>
+    <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border)">Laminate</div>
+    <div class="modal-row"><label>Front material:</label><input type="text" id="setFrontLamMat" value="Melamine White"></div>
+    <div class="modal-row"><label>Back material:</label><input type="text" id="setBackLamMat" value="Melamine White"></div>
+    <div class="modal-row"><label>Front thickness:</label><input type="number" id="setFrontLamThick" value="0.6" min="0" max="5" step="0.1"> mm</div>
+    <div class="modal-row"><label>Back thickness:</label><input type="number" id="setBackLamThick" value="0.6" min="0" max="5" step="0.1"> mm</div>
+    <div class="modal-actions">
+      <button class="btn btn-green" onclick="saveSettings()">Save</button>
+      <button class="btn" onclick="closeSettings()">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="importModal">
+  <div class="modal" style="max-width:600px">
+    <h3>Import Pieces</h3>
+    <div style="margin-bottom:10px">
+      <label style="font-size:12px;color:#555">Paste TSV/CSV data (tab or comma separated):</label>
+      <textarea id="importText" rows="10" style="width:100%;font-family:monospace;font-size:11px;padding:6px;border:1px solid #ccc;border-radius:4px;resize:vertical" placeholder="Width&#9;Height&#9;Qty&#9;Thickness&#9;Material&#9;Texture&#9;Label&#10;500&#9;600&#9;2&#9;18&#9;Costa Maple&#9;H&#9;Panel A&#10;300&#9;200&#9;5&#9;12&#9;MDF&#9;F&#9;Panel B"></textarea>
+    </div>
+    <div style="margin-bottom:10px">
+      <label style="font-size:12px;color:#555">Or upload CSV/TSV file:</label>
+      <input type="file" id="importFile" accept=".csv,.tsv,.txt" style="font-size:11px">
+    </div>
+    <div style="margin-bottom:10px;font-size:11px;color:#888">
+      Columns: <b>Width, Height, Qty, Thickness, Material, Texture, Label</b> (header optional). Texture: H=Horizontal, V=Vertical, F=Free.
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-green" onclick="importPiecesFromText()">Import</button>
+      <button class="btn" onclick="downloadTemplate()">Download Template</button>
+      <button class="btn" onclick="closeImportPieces()">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="stickerModal">
+  <div class="modal" style="max-width:500px">
+    <h3>Print Stickers</h3>
+    <div class="modal-row"><label>Printer Type:</label>
+      <select id="stickerPrinter" style="padding:4px;border:1px solid #bbb;border-radius:3px;font-size:12px;width:120px">
+        <option value="roll">Roll Printer</option>
+        <option value="regular">Regular Printer (A4)</option>
+      </select>
+    </div>
+    <div class="modal-row"><label>Sticker Width:</label><input type="number" id="stickerW" value="76.2" min="20" max="200"> mm (3″)</div>
+    <div class="modal-row"><label>Sticker Height:</label><input type="number" id="stickerH" value="50.8" min="15" max="150"> mm (2″)</div>
+    <div class="modal-row"><label>QR Code Size:</label>
+      <select id="stickerQRSize" style="padding:4px;border:1px solid #bbb;border-radius:3px;font-size:12px;width:120px">
+        <option value="small">Small (15mm)</option>
+        <option value="medium" selected>Medium (20mm)</option>
+        <option value="large">Large (25mm)</option>
+      </select>
+    </div>
+    <div class="modal-row"><label>Border Style:</label>
+      <select id="stickerBorder" style="padding:4px;border:1px solid #bbb;border-radius:3px;font-size:12px;width:120px">
+        <option value="solid" selected>Solid</option>
+        <option value="dashed">Dashed</option>
+        <option value="dotted">Dotted</option>
+        <option value="thick">Thick (2px)</option>
+      </select>
+    </div>
+    <div class="modal-row" id="stickerColsRow"><label>Labels per Row:</label><input type="number" id="stickerCols" value="4" min="1" max="10"></div>
+    <div class="modal-row" id="stickerGapRow"><label>Gap Between:</label><input type="number" id="stickerGap" value="3" min="0" max="20"> mm</div>
+    <div style="margin:10px 0;font-size:11px;color:#555">
+      <b>Show on sticker:</b><br>
+      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowLabel" checked> Label</label>
+      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowSize" checked> Dimensions (W×H)</label>
+      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowMaterial" checked> Material</label>
+      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowThickness" checked> Thickness</label>
+      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowSheet" checked> Sheet #</label>
+      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowQty" checked> Quantity</label>
+      <label style="display:flex;align-items:center;gap:4px;margin:3px 0"><input type="checkbox" id="stShowBarcode"> Barcode</label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-green" onclick="generateStickers()">Generate & Print</button>
+      <button class="btn" onclick="closeStickerModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="spinner-overlay" id="spinner"><div class="spinner"></div><span>Nesting in progress...</span></div>
+<div class="ctx-menu" id="ctxMenu"></div>
+<datalist id="materialsList"></datalist>
+<div class="modal-overlay" id="sessionModal">
+  <div class="modal" style="max-width:550px">
+    <h3>Saved Sessions</h3>
+    <div id="sessionList" style="max-height:300px;overflow-y:auto;margin-bottom:12px"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeSessionModal()">Close</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="offcutModal">
+  <div class="modal" style="max-width:700px">
+    <h3>Offcut Management</h3>
+    <p style="font-size:11px;color:#666;margin-bottom:8px">Leftover pieces from nesting. Save as stock or delete.</p>
+    <div id="offcutList" style="max-height:300px;overflow-y:auto;margin-bottom:12px"></div>
+    <div class="modal-actions">
+      <button class="btn btn-green" onclick="saveAllOffcuts()">Save All as Stock</button>
+      <button class="btn" onclick="closeOffcutModal()">Close</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="pasteModal">
+  <div class="modal" style="max-width:600px">
+    <h3 id="pasteModalTitle">Paste from Excel</h3>
+    <p style="font-size:11px;color:#666;margin-bottom:8px">Copy rows from Excel, then paste below (Ctrl+V). Tab-separated values will be parsed automatically.</p>
+    <div style="margin-bottom:8px">
+      <div style="font-size:11px;color:#555;margin-bottom:4px"><b>Pieces columns:</b> Width | Height | Qty | Thickness | Material | Texture | Label | EB-T | EB-R | EB-B | EB-L</div>
+      <div style="font-size:11px;color:#555"><b>Stock columns:</b> Width | Height | Qty | Thickness | Material | Texture | Label</div>
+    </div>
+    <textarea id="pasteArea" style="width:100%;height:150px;font-family:Consolas,monospace;font-size:12px;padding:6px;border:1px solid #ccc;border-radius:4px;resize:vertical" placeholder="Paste tab-separated data here..."></textarea>
+    <div id="pastePreview" style="margin:8px 0;font-size:11px;color:#555"></div>
+    <div class="modal-actions">
+      <button class="btn btn-green" onclick="confirmPaste()">Import Rows</button>
+      <button class="btn" onclick="closePasteModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="stockWarningModal">
+  <div class="modal" style="max-width:400px;text-align:center">
+    <div style="font-size:36px;margin-bottom:8px">&#9888;&#65039;</div>
+    <h3 style="margin-bottom:8px">No Stock Available</h3>
+    <p style="font-size:12px;color:#555;margin-bottom:16px">You have pieces but no stock. Do you want to add stock?</p>
+    <div class="modal-actions" style="justify-content:center">
+      <button class="btn btn-green" onclick="showStockQtyModal()">Yes, Add Stock</button>
+      <button class="btn" onclick="closeStockWarningModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="stockQtyModal">
+  <div class="modal" style="max-width:380px;text-align:center">
+    <h3 style="margin-bottom:12px">Add Stock</h3>
+    <div style="text-align:left;margin-bottom:12px">
+      <div style="font-size:12px;color:#555;margin-bottom:8px"><b>Board size:</b> <span id="stockSizeDisplay">1220 × 2440 mm</span></div>
+      <div style="font-size:12px;color:#555;display:flex;align-items:center;gap:8px;justify-content:center">
+        <b>Quantity:</b>
+        <input type="number" id="stockQtyInput" value="50" min="1" max="999" style="width:60px;padding:4px;border:1px solid #ccc;border-radius:3px;font-size:13px;text-align:center">
+      </div>
+    </div>
+    <div class="modal-actions" style="justify-content:center">
+      <button class="btn btn-green" onclick="addStockAndNest()">Add & Nest</button>
+      <button class="btn" onclick="closeStockQtyModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+<script>
+let pieces=[],stock=[],results=[],activeSheet=0,unplacedItems=[];
+let settings={kerf:4,step:5,sheetW:1220,sheetL:2440,sheetThick:18,material:'Costa Maple',trimT:0,trimL:0,trimB:0,trimR:0,ebAllowance:30,ebThick:0.8,frontLamMat:'Melamine White',backLamMat:'Melamine White',frontLamThick:0.6,backLamThick:0.6};
+let undoStack=[],redoStack=[],nestRunning=false;
+const COLORS=['#4a90d9','#e67e22','#2ecc71','#e74c3c','#9b59b6','#1abc9c','#f39c12','#3498db','#e91e63','#00bcd4','#8bc34a','#ff9800','#673ab7','#009688','#cddc39','#ff5722','#795548','#607d8b'];
+let colorIdx=0;
+function getColor(){return COLORS[colorIdx++%COLORS.length]}
+function genId(){return '_'+Math.random().toString(36).substr(2,9)}
+function $(id){return document.getElementById(id)}
+function loadSettings(){try{const s=JSON.parse(localStorage.getItem('nestSettings'));if(s)Object.assign(settings,s)}catch(e){}}
+function openSettings(){loadSettings();$('setKerf').value=settings.kerf;$('setStep').value=settings.step;$('setSheetW').value=settings.sheetW;$('setSheetL').value=settings.sheetL;$('setSheetThick').value=settings.sheetThick;$('setMaterial').value=settings.material;$('setTrimT').value=settings.trimT;$('setTrimL').value=settings.trimL;$('setTrimB').value=settings.trimB;$('setTrimR').value=settings.trimR;$('setEbAllowance').value=settings.ebAllowance;$('setEbThick').value=settings.ebThick;$('setFrontLamMat').value=settings.frontLamMat;$('setBackLamMat').value=settings.backLamMat;$('setFrontLamThick').value=settings.frontLamThick;$('setBackLamThick').value=settings.backLamThick;$('settingsModal').classList.add('show')}
+function closeSettings(){$('settingsModal').classList.remove('show')}
+function saveSettings(){try{settings.kerf=+$('setKerf').value||4;settings.step=+$('setStep').value||5;settings.sheetW=+$('setSheetW').value||1220;settings.sheetL=+$('setSheetL').value||2440;settings.sheetThick=+$('setSheetThick').value||18;settings.material=$('setMaterial').value||'Costa Maple';settings.trimT=+$('setTrimT').value||0;settings.trimL=+$('setTrimL').value||0;settings.trimB=+$('setTrimB').value||0;settings.trimR=+$('setTrimR').value||0;settings.ebAllowance=+$('setEbAllowance').value||30;settings.ebThick=+$('setEbThick').value||0.8;settings.frontLamMat=$('setFrontLamMat').value||'Melamine White';settings.backLamMat=$('setBackLamMat').value||'Melamine White';settings.frontLamThick=+$('setFrontLamThick').value||0.6;settings.backLamThick=+$('setBackLamThick').value||0.6;localStorage.setItem('nestSettings',JSON.stringify(settings));closeSettings();toast('Settings saved')}catch(e){console.error(e);toast('Error saving settings: '+e.message)}}
+function openImportPieces(){$('importText').value='';$('importFile').value='';$('importModal').classList.add('show')}
+function closeImportPieces(){$('importModal').classList.remove('show')}
+function downloadTemplate(){
+  const header='Width\tHeight\tQty\tThickness\tMaterial\tTexture\tLabel';
+  const rows=['500\t600\t2\t18\tCosta Maple\tH\tPanel A','300\t200\t5\t12\tMDF\tF\tPanel B','400\t400\t3\t18\tCosta Maple\tV\tPanel C'];
+  const csv=header+'\n'+rows.join('\n');
+  const blob=new Blob([csv],{type:'text/tab-separated-values'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pieces-import-template.tsv';a.click();
+  toast('Template downloaded');
+}
+function importPiecesFromText(){
+  let text=$('importText').value.trim();
+  const fileInput=$('importFile');
+  if(!text&&fileInput.files.length){
+    const reader=new FileReader();
+    reader.onload=function(e){parseAndImportPieces(e.target.result)};
+    reader.readAsText(fileInput.files[0]);
+    return;
+  }
+  if(!text){toast('No data to import');return}
+  parseAndImportPieces(text);
+}
+function parseAndImportPieces(text){
+  pushUndo();
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  if(!lines.length){toast('No data found');return}
+  let header=lines[0].toLowerCase();
+  let startIdx=0;
+  if(header.includes('width')||header.includes('height')||header.includes('qty'))startIdx=1;
+  const sep=lines[0].includes('\t')?'\t':',';
+  let imported=0;
+  for(let i=startIdx;i<lines.length;i++){
+    const cols=lines[i].split(sep).map(c=>c.trim());
+    if(cols.length<3)continue;
+    const w=parseFloat(cols[0]),h=parseFloat(cols[1]),q=parseInt(cols[2]);
+    if(isNaN(w)||isNaN(h)||isNaN(q)||w<=0||h<=0||q<=0)continue;
+    const thick=cols.length>3?parseFloat(cols[3])||settings.sheetThick:settings.sheetThick;
+    const mat=cols.length>4?cols[4]||settings.material:settings.material;
+    let tex='V';
+    if(cols.length>5){const t=cols[5].toUpperCase();if(t==='V'||t==='F'||t==='H')tex=t}
+    const lbl=cols.length>6?cols[6]:'';
+    pieces.push({id:genId(),length:h,width:w,qty:q,thickness:thick,material:mat,texture:tex,label:lbl,ebT:'\u2014',ebR:'\u2014',ebB:'\u2014',ebL:'\u2014',color:getColor()});
+    imported++;
+  }
+  closeImportPieces();
+  renderPieces();
+  toast(imported+' pieces imported');
+}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('show'),3000)}
+$('toast').addEventListener('click',function(){this.classList.remove('show')});
+function openStickerModal(){if(!results.length){toast('Run nesting first');return}$('stickerPrinter').onchange=()=>{const isRoll=$('stickerPrinter').value==='roll';$('stickerColsRow').style.display=isRoll?'none':'flex';$('stickerGapRow').style.display=isRoll?'none':'flex'};$('stickerPrinter').onchange();$('stickerModal').classList.add('show')}
+function closeStickerModal(){$('stickerModal').classList.remove('show')}
+function generateStickers(){
+  if(!results.length){toast('Run nesting first');return}
+  const printer=$('stickerPrinter').value;
+  const sw=+$('stickerW').value||76.2;const sh=+$('stickerH').value||50.8;
+  const cols=+$('stickerCols').value||4;const gap=+$('stickerGap').value||3;
+  const qrSize=$('stickerQRSize').value;
+  const borderStyle=$('stickerBorder').value;
+  const showLabel=$('stShowLabel').checked;const showSize=$('stShowSize').checked;
+  const showMat=$('stShowMaterial').checked;const showThick=$('stShowThickness').checked;
+  const showSheet=$('stShowSheet').checked;const showQty=$('stShowQty').checked;
+  const showBarcode=$('stShowBarcode').checked;
+  const qrPx=qrSize==='small'?40:qrSize==='large'?65:50;
+  let stickers=[];
+  results.forEach((r,si)=>{
+    r.placedPieces.forEach(p=>{
+      stickers.push({label:p.label||'',w:p.origWid,h:p.origLen,material:p.material,thickness:p.thickness||'',sheet:si+1,x:Math.round(p.x),y:Math.round(p.y)});
+    });
+  });
+  if(!stickers.length){toast('No pieces to print');return}
+  const borderCSS={
+    solid:'border:1.5px solid #222;',
+    dashed:'border:1.5px dashed #555;',
+    dotted:'border:2px dotted #555;',
+    thick:'border:2.5px solid #000;'
+  }[borderStyle];
+  let html='<!DOCTYPE html><html><head><title>Stickers</title>';
+  html+='<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>';
+  html+='<style>';
+  html+='@page{margin:5mm}body{margin:0;padding:0;font-family:Arial,sans-serif;font-size:10px}';
+  html+='*{box-sizing:border-box}';
+  if(printer==='roll'){
+    html+='.sticker{'+borderCSS+'border-radius:4px;padding:4px 6px;margin-bottom:'+gap+'mm;width:'+sw+'mm;height:'+sh+'mm;overflow:hidden;page-break-inside:avoid;display:flex;flex-direction:row;align-items:center;gap:6px;background:#fff}';
+    html+='.sticker-text{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;text-align:left}';
+    html+='.sticker-qr{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:'+qrPx+'px;height:'+qrPx+'px}';
+    html+='.sticker-qr canvas,.sticker-qr img{width:'+qrPx+'px!important;height:'+qrPx+'px!important!important}';
+    html+='.sticker .label{font-size:12px;font-weight:bold;margin-bottom:2px;color:#000;line-height:1.2;text-align:left}';
+    html+='.sticker .size{font-size:9px;color:#333;font-weight:600;text-align:left}';
+    html+='.sticker .mat{font-size:8px;color:#555;margin-top:2px;text-align:left}';
+    html+='.sticker .info{font-size:7px;color:#777;margin-top:1px;text-align:left}';
+    html+='@media print{body{margin:0;padding:0}}';
+  }else{
+    html+='.page{width:210mm;height:297mm;padding:10mm;page-break-after:always;display:flex;flex-direction:column;align-items:center}';
+    html+='.grid{display:grid;grid-template-columns:repeat('+cols+','+sw+'mm);grid-auto-rows:'+sh+'mm;gap:'+gap+'mm;justify-content:center;align-content:start}';
+    html+='.sticker{'+borderCSS+'border-radius:4px;padding:4px 6px;overflow:hidden;display:flex;flex-direction:row;align-items:center;gap:6px;background:#fff}';
+    html+='.sticker-text{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;text-align:left}';
+    html+='.sticker-qr{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:'+qrPx+'px;height:'+qrPx+'px}';
+    html+='.sticker-qr canvas,.sticker-qr img{width:'+qrPx+'px!important;height:'+qrPx+'px!important}';
+    html+='.sticker .label{font-size:11px;font-weight:bold;margin-bottom:2px;color:#000;line-height:1.2;text-align:left}';
+    html+='.sticker .size{font-size:9px;color:#333;font-weight:600;text-align:left}';
+    html+='.sticker .mat{font-size:8px;color:#555;margin-top:2px;text-align:left}';
+    html+='.sticker .info{font-size:7px;color:#777;margin-top:1px;text-align:left}';
+    html+='@media print{.page{margin:0;padding:10mm}.page:last-child{page-break-after:auto}}';
+  }
+  html+='</style></head><body>';
+  const addSticker=(s,id)=>{
+    let h='<div class="sticker">';
+    h+='<div class="sticker-text">';
+    if(showLabel&&s.label)h+='<div class="label">'+s.label+'</div>';
+    if(showSize)h+='<div class="size">W: '+s.w+'mm × H: '+s.h+'mm</div>';
+    if(showMat&&s.material)h+='<div class="mat">Material: '+s.material+'</div>';
+    if(showThick&&s.thickness)h+='<div class="info">Thickness: '+s.thickness+'mm</div>';
+    if(showSheet)h+='<div class="info">Sheet #'+s.sheet+' | Pos: X('+s.x+') Y('+s.y+')</div>';
+    if(showQty)h+='<div class="info">Qty: 1</div>';
+    h+='</div>';
+    if(showBarcode)h+='<div class="sticker-qr"><div id="'+id+'"></div></div>';
+    h+='</div>';
+    return h;
+  };
+  if(printer==='roll'){
+    stickers.forEach((s,idx)=>{html+=addSticker(s,'qr'+idx)});
+  }else{
+    const perPage=cols*Math.floor(277/(sh+gap));
+    for(let i=0;i<stickers.length;i+=perPage){
+      html+='<div class="page"><div class="grid">';
+      const end=Math.min(i+perPage,stickers.length);
+      for(let j=i;j<end;j++){html+=addSticker(stickers[j],'qr'+j)}
+      html+='</div></div>';
+    }
+  }
+  html+='<script>';
+  html+='document.addEventListener("DOMContentLoaded",function(){';
+  stickers.forEach((s,idx)=>{
+    if(showBarcode){
+      const qrData='Label:'+s.label+'|W:'+s.w+'|H:'+s.h+'|Mat:'+s.material+'|Thick:'+s.thickness+'|Sheet:'+s.sheet+'|X:'+s.x+'|Y:'+s.y;
+      html+='try{new QRCode(document.getElementById("qr'+idx+'"),{text:"'+qrData.replace(/"/g,'&quot;')+'",width:'+qrPx+',height:'+qrPx+',colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})}catch(e){document.getElementById("qr'+idx+'").innerHTML="<span style=\\"font-size:6px;color:#999\\">QR Error</span>"}';
+    }
+  });
+  html+='});<\/script>';
+  html+='</body></html>';
+  const win=window.open('','_blank');
+  win.document.write(html);win.document.close();
+  closeStickerModal();
+  toast(stickers.length+' stickers ready');
+}
+function showSpinner(){$('spinner').classList.add('show')}
+function hideSpinner(){$('spinner').classList.remove('show')}
+function pushUndo(){undoStack.push(JSON.stringify({pieces:JSON.parse(JSON.stringify(pieces)),stock:JSON.parse(JSON.stringify(stock))}));if(undoStack.length>50)undoStack.shift();redoStack=[]}
+function undo(){if(!undoStack.length)return;redoStack.push(JSON.stringify({pieces:JSON.parse(JSON.stringify(pieces)),stock:JSON.parse(JSON.stringify(stock))}));const d=JSON.parse(undoStack.pop());pieces=d.pieces;stock=d.stock;renderAll();toast('Undo')}
+function redo(){if(!redoStack.length)return;undoStack.push(JSON.stringify({pieces:JSON.parse(JSON.stringify(pieces)),stock:JSON.parse(JSON.stringify(stock))}));const d=JSON.parse(redoStack.pop());pieces=d.pieces;stock=d.stock;renderAll();toast('Redo')}
+function addPiece(){pushUndo();pieces.push({id:genId(),length:'',width:'',qty:1,thickness:settings.sheetThick,material:settings.material,texture:'V',label:'',ebT:'\u2014',ebR:'\u2014',ebB:'\u2014',ebL:'\u2014',color:getColor()});renderPieces()}
+function addStock(){pushUndo();stock.push({id:genId(),length:settings.sheetL,width:settings.sheetW,qty:1,thickness:settings.sheetThick,material:settings.material,texture:'V',label:'',price:'',trimT:settings.trimT,trimL:settings.trimL,trimB:settings.trimB,trimR:settings.trimR,preLamF:true,preLamB:true,ebThickT:settings.ebThick,ebThickR:settings.ebThick,ebThickB:settings.ebThick,ebThickL:settings.ebThick,priority:1});renderStock()}
+function loadExamplePieces(){pushUndo();pieces=[{id:genId(),length:500,width:600,qty:2,thickness:18,material:'Costa Maple',texture:'V',label:'12312',ebT:'\u2014',ebR:'\u2014',ebB:'\u2014',ebL:'\u2014',color:getColor()},{id:genId(),length:600,width:300,qty:5,thickness:18,material:'Costa Maple',texture:'V',label:'12323',ebT:'\u2014',ebR:'\u2014',ebB:'\u2014',ebL:'\u2014',color:getColor()},{id:genId(),length:600,width:900,qty:10,thickness:18,material:'Costa Maple',texture:'V',label:'12312e',ebT:'\u2014',ebR:'\u2014',ebB:'\u2014',ebL:'\u2014',color:getColor()},{id:genId(),length:900,width:1200,qty:20,thickness:18,material:'Costa Maple',texture:'V',label:'adasd',ebT:'\u2014',ebR:'\u2014',ebB:'\u2014',ebL:'\u2014',color:getColor()}];renderPieces();toast('Example pieces loaded')}
+function loadExampleStock(){pushUndo();stock=[{id:genId(),length:2440,width:1220,qty:191,thickness:18,material:'Costa Maple',texture:'V',label:'2D',price:'',trimT:0,trimL:0,trimB:0,trimR:0,priority:1},{id:genId(),length:2440,width:30,qty:192,thickness:18,material:'CSPC-3M-APB - Black',texture:'V',label:'2D',price:'',trimT:0,trimL:0,trimB:0,trimR:0,priority:2},{id:genId(),length:2440,width:30,qty:197,thickness:18,material:'CSPC-3M-APG - Black',texture:'V',label:'2D',price:'',trimT:0,trimL:0,trimB:0,trimR:0,priority:3},{id:genId(),length:30,width:18,qty:2,thickness:12,material:'CSPC-3M-AP',texture:'V',label:'7.5',price:7.5,trimT:0,trimL:0,trimB:0,trimR:0,priority:4}];renderStock();toast('Example stock loaded')}
+function clearTable(type){pushUndo();if(type==='pieces'){if(pieces.length&&!confirm('Clear all pieces?'))return;pieces=[]}else{if(stock.length&&!confirm('Clear all stock?'))return;stock=[]}renderAll();toast(type+' cleared')}
+function deletePiece(idx){pushUndo();pieces.splice(idx,1);renderPieces()}
+function deleteStock(idx){pushUndo();stock.splice(idx,1);renderStock()}
+function ebOpts(sel){const vals=['\u2014','0.4','0.8','1.0','1.5','2.0','3FF'];return vals.map(v=>'<option value="'+v+'"'+(v===sel?' selected':'')+'>'+v+'</option>').join('')}
+function updateMaterialsList(){const all=[...new Set([...pieces.map(p=>p.material),...stock.map(s=>s.material)])].filter(Boolean);$('materialsList').innerHTML=all.map(m=>'<option value="'+m+'">').join('')}
+function updatePanelCount(){let total=0;pieces.forEach(p=>total+=(+p.qty||0));$('panelCount').textContent=total+' panels'}
+function renderAll(){renderPieces();renderStock()}
+function renderPieces(){
+  const b=$('piecesBody');b.innerHTML='';
+  pieces.forEach((p,i)=>{
+    const tr=document.createElement('tr');tr.dataset.idx=i;
+    const qtyClass=(p.qty<1||isNaN(p.qty)||p.qty==='')?'invalid':'';
+    tr.innerHTML='<td>'+(i+1)+'</td>'+
+      '<td><input type="number" value="'+p.width+'" onchange="pieces['+i+'].width=+this.value" min="1"></td>'+
+      '<td><input type="number" value="'+p.length+'" onchange="pieces['+i+'].length=+this.value" min="1"></td>'+
+      '<td><input type="number" value="'+p.qty+'" onchange="pieces['+i+'].qty=+this.value" min="0" class="'+qtyClass+'"></td>'+
+      '<td><input type="number" value="'+p.thickness+'" onchange="pieces['+i+'].thickness=+this.value" min="0" step="0.1"></td>'+
+      '<td><input list="materialsList" value="'+p.material+'" onchange="pieces['+i+'].material=this.value;updateMaterialsList()"></td>'+
+      '<td><select onchange="pieces['+i+'].texture=this.value">'+
+        '<option value="H"'+(p.texture==='H'?' selected':'')+'>\u2501\u2501 H</option>'+
+        '<option value="V"'+(p.texture==='V'?' selected':'')+'>\u2503\u2503 V</option>'+
+        '<option value="F"'+(p.texture==='F'?' selected':'')+'>+++ F</option>'+
+      '</select></td>'+
+      '<td><input value="'+p.label+'" onchange="pieces['+i+'].label=this.value"></td>'+
+      '<td class="col-eb"><select onchange="pieces['+i+'].ebT=this.value">'+ebOpts(p.ebT)+'</select></td>'+
+      '<td class="col-eb"><select onchange="pieces['+i+'].ebR=this.value">'+ebOpts(p.ebR)+'</select></td>'+
+      '<td class="col-eb"><select onchange="pieces['+i+'].ebB=this.value">'+ebOpts(p.ebB)+'</select></td>'+
+      '<td class="col-eb"><select onchange="pieces['+i+'].ebL=this.value">'+ebOpts(p.ebL)+'</select></td>'+
+      '<td><button class="btn-del" onclick="deletePiece('+i+')">\u00d7</button></td>';
+    tr.addEventListener('contextmenu',e=>showCtxMenu(e,'piece',i));
+    b.appendChild(tr);
+  });
+  updateMaterialsList();updatePanelCount();
+}
+function renderStock(){
+  const b=$('stockBody');b.innerHTML='';
+  stock.forEach((s,i)=>{
+    const tr=document.createElement('tr');tr.dataset.idx=i;
+    tr.innerHTML='<td>'+(i+1)+'</td>'+
+      '<td><input type="number" value="'+s.width+'" onchange="stock['+i+'].width=+this.value" min="1"></td>'+
+      '<td><input type="number" value="'+s.length+'" onchange="stock['+i+'].length=+this.value" min="1"></td>'+
+      '<td><input type="number" value="'+s.qty+'" onchange="stock['+i+'].qty=+this.value" min="0"></td>'+
+      '<td><input type="number" value="'+s.thickness+'" onchange="stock['+i+'].thickness=+this.value" min="0" step="0.1"></td>'+
+      '<td><input list="materialsList" value="'+s.material+'" onchange="stock['+i+'].material=this.value;updateMaterialsList()"></td>'+
+      '<td><select onchange="stock['+i+'].texture=this.value">'+
+        '<option value="H"'+(s.texture==='H'?' selected':'')+'>\u2501\u2501 H</option>'+
+        '<option value="V"'+(s.texture==='V'?' selected':'')+'>\u2503\u2503 V</option>'+
+        '<option value="F"'+(s.texture==='F'?' selected':'')+'>+++ F</option>'+
+      '</select></td>'+
+      '<td><input value="'+s.label+'" onchange="stock['+i+'].label=this.value"></td>'+
+      '<td><input type="number" value="'+s.price+'" onchange="stock['+i+'].price=this.value" min="0" step="0.01"></td>'+
+      '<td><input type="number" value="'+s.trimT+'" onchange="stock['+i+'].trimT=+this.value" min="0"></td>'+
+      '<td><input type="number" value="'+s.trimL+'" onchange="stock['+i+'].trimL=+this.value" min="0"></td>'+
+      '<td><input type="number" value="'+s.trimB+'" onchange="stock['+i+'].trimB=+this.value" min="0"></td>'+
+      '<td><input type="number" value="'+s.trimR+'" onchange="stock['+i+'].trimR=+this.value" min="0"></td>'+
+      '<td><input type="checkbox"'+(s.preLamF?' checked':'')+' onchange="stock['+i+'].preLamF=this.checked"></td>'+
+      '<td><input type="checkbox"'+(s.preLamB?' checked':'')+' onchange="stock['+i+'].preLamB=this.checked"></td>'+
+      '<td><input type="checkbox"'+(s.ebThickT>0?' checked':'')+' onchange="stock['+i+'].ebThickT=this.checked?'+settings.ebThick+':0"></td>'+
+      '<td><input type="checkbox"'+(s.ebThickR>0?' checked':'')+' onchange="stock['+i+'].ebThickR=this.checked?'+settings.ebThick+':0"></td>'+
+      '<td><input type="checkbox"'+(s.ebThickB>0?' checked':'')+' onchange="stock['+i+'].ebThickB=this.checked?'+settings.ebThick+':0"></td>'+
+      '<td><input type="checkbox"'+(s.ebThickL>0?' checked':'')+' onchange="stock['+i+'].ebThickL=this.checked?'+settings.ebThick+':0"></td>'+
+      '<td><input type="number" value="'+s.priority+'" onchange="stock['+i+'].priority=+this.value" min="1" max="10"></td>'+
+      '<td><button class="btn-del" onclick="deleteStock('+i+')">\u00d7</button></td>';
+    tr.addEventListener('contextmenu',e=>showCtxMenu(e,'stock',i));
+    b.appendChild(tr);
+  });
+  updateMaterialsList();
+}
+function showCtxMenu(e,type,idx){
+  e.preventDefault();e.stopPropagation();
+  const m=$('ctxMenu');const arr=type==='piece'?pieces:stock;m.innerHTML='';
+  const items=[
+    {label:'Move Up',fn:()=>{if(idx>0){pushUndo();[arr[idx-1],arr[idx]]=[arr[idx],arr[idx-1]];renderAll()}}},
+    {label:'Move Down',fn:()=>{if(idx<arr.length-1){pushUndo();[arr[idx],arr[idx+1]]=[arr[idx+1],arr[idx]];renderAll()}}},
+    {label:'Duplicate',fn:()=>{pushUndo();const c=JSON.parse(JSON.stringify(arr[idx]));c.id=genId();c.color=getColor();arr.splice(idx+1,0,c);renderAll()}},
+    {sep:true},
+    {label:'Clear Row',fn:()=>{pushUndo();if(type==='piece'){arr[idx].length='';arr[idx].width='';arr[idx].qty=1}else{arr[idx].length=settings.sheetL;arr[idx].width=settings.sheetW;arr[idx].qty=1}renderAll()}},
+    {label:'Delete',fn:()=>{pushUndo();arr.splice(idx,1);renderAll()}}
+  ];
+  items.forEach(item=>{
+    if(item.sep){const d=document.createElement('div');d.className='sep';m.appendChild(d);return}
+    const d=document.createElement('div');d.textContent=item.label;
+    d.onclick=()=>{m.style.display='none';item.fn()};m.appendChild(d);
+  });
+  m.style.left=Math.min(e.clientX||e.touches[0].clientX,window.innerWidth-160)+'px';
+  m.style.top=Math.min(e.clientY||e.touches[0].clientY,window.innerHeight-200)+'px';
+  m.style.display='block';
+}
+document.addEventListener('click',()=>$('ctxMenu').style.display='none');
+document.addEventListener('touchstart',e=>{if(!e.target.closest('.ctx-menu'))$('ctxMenu').style.display='none'},{passive:true});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.key==='z'){e.preventDefault();undo()}
+  if(e.ctrlKey&&e.key==='y'){e.preventDefault();redo()}
+  if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();runNesting()}
+  if(e.ctrlKey&&e.key===','){e.preventDefault();openSettings()}
+  if(e.ctrlKey&&e.key==='s'){e.preventDefault();saveSession()}
+  if(e.key==='Enter'&&$('stockQtyModal').classList.contains('show')){e.preventDefault();addStockAndNest()}
+  if(e.key==='Escape'){
+    if($('stockQtyModal').classList.contains('show'))closeStockQtyModal();
+    else if($('stockWarningModal').classList.contains('show'))closeStockWarningModal();
+    else if($('settingsModal').classList.contains('show'))closeSettings();
+    else if($('importModal').classList.contains('show'))closeImportPieces();
+    else if($('stickerModal').classList.contains('show'))closeStickerModal();
+    else if($('sessionModal').classList.contains('show'))closeSessionModal();
+    else if($('offcutModal').classList.contains('show'))closeOffcutModal();
+    else if($('pasteModal').classList.contains('show'))closePasteModal();
+  }
+});
+function runNesting(){
+  if(!pieces.length){toast('Add pieces first');return}
+  if(!stock.length){showStockWarningModal();return}
+  offcuts=[];if($('offcutModal').classList.contains('show'))closeOffcutModal();
+  showSpinner();nestRunning=true;
+  const nestBtn=document.querySelector('[onclick="runNesting()"]');
+  if(nestBtn){nestBtn.disabled=true;nestBtn.textContent='Nesting...'}
+  setTimeout(()=>{try{doNest();detectOffcuts();if(offcuts.length)toast(offcuts.length+' offcuts detected — click Offcuts to manage')}catch(e){console.error(e);toast('Error: '+e.message)}hideSpinner();nestRunning=false;if(nestBtn){nestBtn.disabled=false;nestBtn.innerHTML='&#9654; Nest'}},50);
+}
+function showStockWarningModal(){$('stockWarningModal').classList.add('show')}
+function closeStockWarningModal(){$('stockWarningModal').classList.remove('show')}
+function showStockQtyModal(){
+  closeStockWarningModal();
+  $('stockQtyInput').value=50;
+  $('stockQtyInput').focus();
+  $('stockQtyModal').classList.add('show');
+}
+function closeStockQtyModal(){$('stockQtyModal').classList.remove('show')}
+function addStockAndNest(){
+  const qty=parseInt($('stockQtyInput').value)||50;
+  closeStockQtyModal();
+  for(let i=0;i<qty;i++){
+    stock.push({id:genId(),width:settings.sheetW,length:settings.sheetL,qty:1,thickness:settings.sheetThick,material:settings.material,texture:'V',label:'',price:0,preLamF:false,preLamB:false,ebThickT:0,ebThickR:0,ebThickB:0,ebThickL:0,priority:0,color:getColor()});
+  }
+  renderStock();
+  toast(qty+' stock items added');
+  offcuts=[];if($('offcutModal').classList.contains('show'))closeOffcutModal();
+  showSpinner();nestRunning=true;
+  const nestBtn=document.querySelector('[onclick="runNesting()"]');
+  if(nestBtn){nestBtn.disabled=true;nestBtn.textContent='Nesting...'}
+  setTimeout(()=>{try{doNest();detectOffcuts();if(offcuts.length)toast(offcuts.length+' offcuts detected — click Offcuts to manage')}catch(e){console.error(e);toast('Error: '+e.message)}hideSpinner();nestRunning=false;if(nestBtn){nestBtn.disabled=false;nestBtn.innerHTML='&#9654; Nest'}},50);
+}
+function stopNesting(){nestRunning=false;unplacedItems=[];renderUnplaced();hideSpinner();toast('Stopped')}
+function doNest(){
+  const kerf=settings.kerf;const step=Math.max(1,settings.step);
+  let items=[];
+  pieces.forEach(p=>{
+    if(!p.length||!p.width||!p.qty)return;
+    for(let q=0;q<(+p.qty||0);q++){
+      items.push({...p,origLen:+p.length,origWid:+p.width,rot:false,placed:false,sheetIdx:-1,x:0,y:0,pw:0,ph:0});
+    }
+  });
+  items.sort((a,b)=>{
+    const aMin=Math.min(a.origLen,a.origWid),aMax=Math.max(a.origLen,a.origWid);
+    const bMin=Math.min(b.origLen,b.origWid),bMax=Math.max(b.origLen,b.origWid);
+    if(aMin===bMin&&aMax===bMax)return 0;
+    return(b.origLen*b.origWid)-(a.origLen*a.origWid);
+  });
+  const stockSorted=[...stock].filter(s=>s.qty>0).sort((a,b)=>{const aArea=(+a.width||0)*(+a.length||0);const bArea=(+b.width||0)*(+b.length||0);if(bArea!==aArea)return bArea-aArea;return(a.priority||1)-(b.priority||1)});
+  results=[];let totalUsedArea=0;let totalWaste=0;let totalBladeLen=0;
+  for(const stype of stockSorted){
+    const stLen=+stype.length,stWid=+stype.width,stQty=+stype.qty,stThick=+stype.thickness||0;
+    if(!stLen||!stWid||!stQty)continue;
+    const tT=+stype.trimT||0,tL=+stype.trimL||0,tB=+stype.trimB||0,tR=+stype.trimR||0;
+    const ebA=settings.ebAllowance||0;
+    const ebTop=(stype.ebThickT>0)?ebA:0;
+    const ebBot=(stype.ebThickB>0)?ebA:0;
+    const ebLft=(stype.ebThickL>0)?ebA:0;
+    const ebRgt=(stype.ebThickR>0)?ebA:0;
+    const usableW=stWid-tL-tR-ebLft-ebRgt;const usableH=stLen-tT-tB-ebTop-ebBot;
+    if(usableW<=0||usableH<=0)continue;
+    for(let sh=0;sh<stQty&&items.some(p=>!p.placed);sh++){
+      const sheetData={sheetW:stWid,sheetH:stLen,usableW,usableH,trimT:tT,trimL:tL,trimB:tB,trimR:tR,material:stype.material,label:stype.label,texture:stype.texture,preLamF:stype.preLamF,preLamB:stype.preLamB,ebTop,ebBot,ebLft,ebRgt,ebThickT:stype.ebThickT,ebThickR:stype.ebThickR,ebThickB:stype.ebThickB,ebThickL:stype.ebThickL,placedPieces:[],wasteArea:0,bladeLen:0};
+      const placed=[];
+      for(let i=0;i<items.length;i++){
+        if(!nestRunning)return;
+        const item=items[i];        if(item.placed)continue;
+        if(stThick>0&&+item.thickness>0&&Math.abs(+item.thickness-stThick)>0.01)continue;
+        if(item.material&&stype.material&&item.material!==stype.material)continue;
+        if(+item.origLen>usableW&&+item.origLen>usableH&&+item.origWid>usableW&&+item.origWid>usableH)continue;
+        let bestPos=null;const orientations=[];
+        const len=+item.origLen,wid=+item.origWid;const tex=item.texture;
+        if(tex==='F'){
+          orientations.push({w:len,h:wid,rot:false});
+          if(len!==wid)orientations.push({w:wid,h:len,rot:true});
+        }else if(tex==='H'){
+          orientations.push({w:len,h:wid,rot:false});
+          if(len!==wid)orientations.push({w:wid,h:len,rot:true});
+        }else{
+          orientations.push({w:wid,h:len,rot:false});
+          if(len!==wid)orientations.push({w:len,h:wid,rot:true});
+        }
+        for(const orient of orientations){
+          const pw=orient.w,ph=orient.h;
+          if(pw>usableW||ph>usableH)continue;
+          for(let y=0;y<=usableH-ph;y+=step){
+            for(let x=0;x<=usableW-pw;x+=step){
+              if(canPlace(x,y,pw,ph,placed,usableW,usableH,kerf)){
+                if(!bestPos||y<bestPos.y||(y===bestPos.y&&x<bestPos.x)){
+                  bestPos={x,y,pw,ph,rot:orient.rot};
+                }
+                break;
+              }
+            }
+            if(bestPos&&bestPos.y===y)break;
+          }
+        }
+        if(!bestPos){
+          for(const orient of orientations){
+            const pw=orient.w,ph=orient.h;
+            if(pw>usableW||ph>usableH)continue;
+            for(let y=usableH-ph;y>=0;y-=step){
+              for(let x=usableW-pw;x>=0;x-=step){
+                if(canPlace(x,y,pw,ph,placed,usableW,usableH,kerf)){
+                  bestPos={x,y,pw,ph,rot:orient.rot};break;
+                }
+              }
+              if(bestPos)break;
+            }
+            if(bestPos)break;
+          }
+        }
+        if(bestPos){
+          item.placed=true;item.sheetIdx=results.length;
+          item.x=bestPos.x;item.y=bestPos.y;item.pw=bestPos.pw;item.ph=bestPos.ph;item.rot=bestPos.rot;
+          placed.push(item);sheetData.placedPieces.push(item);
+          sheetData.bladeLen+=(bestPos.pw+bestPos.ph)*2;
+        }
+      }
+      if(sheetData.placedPieces.length>0){
+        sheetData.placedPieces.forEach(p=>{totalUsedArea+=p.pw*p.ph});
+        sheetData.wasteArea=usableW*usableH-sheetData.placedPieces.reduce((s,p)=>s+p.pw*p.ph,0);
+        totalWaste+=sheetData.wasteArea;totalBladeLen+=sheetData.bladeLen;
+        results.push(sheetData);
+      }
+    }
+  }
+  const placedCount=items.filter(p=>p.placed).length;const totalCount=items.length;
+  const totalArea=results.reduce((s,r)=>s+r.usableW*r.usableH,0);
+  const yieldPct=totalArea>0?((totalUsedArea/totalArea)*100).toFixed(1):'0.0';
+  $('statYield').textContent=yieldPct+'%';$('statPlaced').textContent=placedCount;
+  $('statUnplaced').textContent=totalCount-placedCount;$('statSheets').textContent=results.length;
+  $('statWaste').textContent=totalWaste.toLocaleString()+' mm\u00b2';
+  $('statBlade').textContent=Math.round(totalBladeLen).toLocaleString()+' mm';
+  activeSheet=0;renderSheetTabs();drawSheet();
+  unplacedItems=items.filter(p=>!p.placed);
+  renderUnplaced();
+  toast('Nesting complete: '+placedCount+'/'+totalCount+' placed on '+results.length+' sheets');
+}
+function canPlace(x,y,pw,ph,placed,sheetW,sheetH,kerf){
+  if(x<0||y<0||x+pw>sheetW||y+ph>sheetH)return false;
+  for(const p of placed){
+    const g=kerf/2;
+    if(!(x>=p.x+p.pw+g||x+pw<=p.x-g||y>=p.y+p.ph+g||y+ph<=p.y-g))return false;
+  }
+  return true;
+}
+function renderUnplaced(){
+  const sec=$('unplacedSection'),list=$('unplacedList'),cnt=$('unplacedCount');
+  if(!unplacedItems.length){sec.style.display='none';return}
+  sec.style.display='flex';
+  cnt.textContent='('+unplacedItems.length+')';
+  const maxSW=stock.reduce((m,s)=>Math.max(m,+s.width||0),0);
+  const maxSH=stock.reduce((m,s)=>Math.max(m,+s.length||0),0);
+  let h='<table><thead><tr><th>#</th><th>Width</th><th>Height</th><th>Qty</th><th>Thickness</th><th>Material</th><th>Texture</th><th>Label</th><th>Reason</th></tr></thead><tbody>';
+  unplacedItems.forEach((p,i)=>{
+    const tooBig=(+p.origLen>maxSH&&+p.origLen>maxSW&&+p.origWid>maxSH&&+p.origWid>maxSW);
+    const reason=tooBig?'Too large for any stock':'No matching stock or space';
+    h+='<tr><td>'+(i+1)+'</td><td>'+p.origWid+'</td><td>'+p.origLen+'</td><td>1</td><td>'+(p.thickness||'')+'</td><td>'+p.material+'</td><td>'+p.texture+'</td><td>'+p.label+'</td><td style="color:#c00">'+reason+'</td></tr>';
+  });
+  h+='</tbody></table>';
+  list.innerHTML=h;
+}
+function copyUnplaced(){
+  if(!unplacedItems.length){toast('No unplaced pieces');return}
+  let data='Width\tHeight\tQty\tThickness\tMaterial\tTexture\tLabel\tReason\n';
+  unplacedItems.forEach(p=>{
+    const reason=(+p.origLen>settings.sheetL&&+p.origLen>settings.sheetW&&+p.origWid>settings.sheetL&&+p.origWid>settings.sheetW)?'Too large':'No space';
+    data+=p.origWid+'\t'+p.origLen+'\t1\t'+(p.thickness||'')+'\t'+p.material+'\t'+p.texture+'\t'+p.label+'\t'+reason+'\n';
+  });
+  const ta=document.createElement('textarea');
+  ta.value=data;ta.style.position='fixed';ta.style.left='-9999px';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast('Unplaced pieces copied!')}
+  catch(e){toast('Copy failed')}document.body.removeChild(ta);
+}
+function renderSheetTabs(){
+  const c=$('sheetTabs');c.innerHTML='';
+  results.forEach((r,i)=>{
+    const t=document.createElement('div');
+    t.className='sheet-tab'+(i===activeSheet?' active':'');
+    t.textContent='#'+(i+1);
+    t.onclick=()=>{activeSheet=i;renderSheetTabs();drawSheet()};c.appendChild(t);
+  });
+  if(!results.length){const t=document.createElement('div');t.className='sheet-tab active';t.textContent='(no sheets)';c.appendChild(t)}
+}
+var zoomScale=1,zoomX=0,zoomY=0,isPanning=false,panStartX=0,panStartY=0;
+function drawSheet(){
+  const canvas=$('nestCanvas');const ctx=canvas.getContext('2d');const wrap=$('canvasWrap');
+  if(!results.length){
+    const cw=Math.max(wrap.clientWidth-20,300);const ch=Math.min(200,cw*0.5);
+    canvas.width=cw;canvas.height=ch;
+    ctx.fillStyle='#f9f9f9';ctx.fillRect(0,0,cw,ch);
+    ctx.fillStyle='#999';ctx.font='14px Segoe UI';ctx.textAlign='center';
+    ctx.fillText('Run nesting to see results',cw/2,ch/2);
+    $('sheetInfo').textContent='No sheets placed yet';return;
+  }
+  const r=results[activeSheet];if(!r)return;
+  const padding=60;
+  const availW=wrap.clientWidth-padding*2-20;const availH=wrap.clientHeight-padding*2-20;
+  const baseScale=Math.min(availW/r.sheetW,availH/r.sheetH,1);
+  const scale=baseScale*zoomScale;
+  const cw=Math.ceil(r.sheetW*scale)+padding*2;const ch=Math.ceil(r.sheetH*scale)+padding*2;
+  canvas.width=cw;canvas.height=ch;
+  const ox=padding+zoomX,oy=padding+zoomY;
+  ctx.fillStyle='#f0f0f0';ctx.fillRect(0,0,cw,ch);
+  ctx.fillStyle='#fff';ctx.fillRect(ox,oy,r.sheetW*scale,r.sheetH*scale);
+  ctx.strokeStyle='#e8e8e8';ctx.lineWidth=0.5;
+  for(let gx=100;gx<r.sheetW;gx+=100){ctx.beginPath();ctx.moveTo(ox+gx*scale,oy);ctx.lineTo(ox+gx*scale,oy+r.sheetH*scale);ctx.stroke()}
+  for(let gy=100;gy<r.sheetH;gy+=100){ctx.beginPath();ctx.moveTo(ox,oy+gy*scale);ctx.lineTo(ox+r.sheetW*scale,oy+gy*scale);ctx.stroke()}
+  if(r.trimT||r.trimL||r.trimB||r.trimR){
+    ctx.fillStyle='rgba(200,200,200,0.3)';
+    if(r.trimT)ctx.fillRect(ox,oy,r.sheetW*scale,r.trimT*scale);
+    if(r.trimB)ctx.fillRect(ox,oy+(r.sheetH-r.trimB)*scale,r.sheetW*scale,r.trimB*scale);
+    if(r.trimL)ctx.fillRect(ox,oy,r.trimL*scale,r.sheetH*scale);
+    if(r.trimR)ctx.fillRect(ox+(r.sheetW-r.trimR)*scale,oy,r.trimR*scale,r.sheetH*scale);
+  }
+  const showSize=$('optSize').checked;const showLabel=$('optLabel').checked;const showCutIdx=$('optCutIndex').checked;
+  r.placedPieces.forEach((p,idx)=>{
+    const px=ox+p.x*scale;const py=oy+p.y*scale;const pw=p.pw*scale;const ph=p.ph*scale;
+    ctx.fillStyle=p.color||'#4a90d9';ctx.globalAlpha=0.35;ctx.fillRect(px,py,pw,ph);ctx.globalAlpha=1;
+    ctx.strokeStyle=p.color||'#4a90d9';ctx.lineWidth=1.5;ctx.strokeRect(px,py,pw,ph);
+    ctx.strokeStyle=p.color||'#4a90d9';ctx.globalAlpha=0.3;ctx.lineWidth=0.5;
+    if(p.texture==='H'){
+      for(let ly=8;ly<ph;ly+=8){ctx.beginPath();ctx.moveTo(px,py+ly);ctx.lineTo(px+pw,py+ly);ctx.stroke()}
+      ctx.globalAlpha=0.5;ctx.lineWidth=1;
+      const ay=py+ph/2;const ax=px+pw/2;
+      ctx.beginPath();ctx.moveTo(ax,ay-6);ctx.lineTo(ax,ay+6);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(ax-3,ay+3);ctx.lineTo(ax,ay+6);ctx.lineTo(ax+3,ay+3);ctx.stroke();
+    }else if(p.texture==='V'&&!p.rot){
+      for(let lx=8;lx<pw;lx+=8){ctx.beginPath();ctx.moveTo(px+lx,py);ctx.lineTo(px+lx,py+ph);ctx.stroke()}
+      ctx.globalAlpha=0.5;ctx.lineWidth=1;
+      const ay=py+ph/2;const ax=px+pw/2;
+      ctx.beginPath();ctx.moveTo(ax-6,ay);ctx.lineTo(ax+6,ay);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(ax+3,ay-3);ctx.lineTo(ax+6,ay);ctx.lineTo(ax+3,ay+3);ctx.stroke();
+    }else{
+      for(let lx=8;lx<pw;lx+=8){ctx.beginPath();ctx.moveTo(px+lx,py);ctx.lineTo(px+lx,py+ph);ctx.stroke()}
+    }
+    ctx.globalAlpha=1;ctx.fillStyle='#000';
+    const fontSize=Math.max(8,Math.min(12,pw/8));ctx.font=fontSize+'px Segoe UI';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    const lines=[];
+    if(showLabel&&p.label)lines.push(p.label);
+    if(showSize)lines.push(Math.round(p.origWid)+'\u00d7'+Math.round(p.origLen));
+    if(p.rot)lines.push('\u21bb');
+    if(showCutIdx)lines.push(''+(idx+1));
+    const lineH=fontSize+2;const startY=py+ph/2-(lines.length*lineH)/2;
+    lines.forEach((ln,li)=>{ctx.fillText(ln,px+pw/2,startY+li*lineH+lineH/2)});
+  });
+  if($('optWasteSize').checked&&r.placedPieces.length>0){
+    const grid=10;const uw=r.usableW,uh=r.usableH;
+    const occupied=Array.from({length:Math.ceil(uh/grid)},()=>Array(Math.ceil(uw/grid)).fill(false));
+    r.placedPieces.forEach(p=>{
+      const x0=Math.floor(p.x/grid),y0=Math.floor(p.y/grid);
+      const x1=Math.ceil((p.x+p.pw)/grid),y1=Math.ceil((p.y+p.ph)/grid);
+      for(let gy=y0;gy<y1&&gy<occupied.length;gy++)for(let gx=x0;gx<x1&&gx<occupied[0].length;gx++)occupied[gy][gx]=true;
+    });
+    ctx.fillStyle='rgba(220,38,38,0.12)';
+    for(let gy=0;gy<occupied.length;gy++)for(let gx=0;gx<occupied[0].length;gx++){
+      if(!occupied[gy][gx])ctx.fillRect(ox+gx*grid*scale,oy+gy*grid*scale,grid*scale,grid*scale);
+    }
+  }
+  ctx.strokeStyle='#0066cc';ctx.lineWidth=2;ctx.strokeRect(ox,oy,r.sheetW*scale,r.sheetH*scale);
+  ctx.fillStyle='#333';ctx.font='11px Segoe UI';ctx.textAlign='center';ctx.textBaseline='top';
+  ctx.fillText(Math.round(r.sheetW)+' mm',ox+r.sheetW*scale/2,oy-18);
+  ctx.save();ctx.translate(ox-18,oy+r.sheetH*scale/2);ctx.rotate(-Math.PI/2);
+  ctx.fillText(Math.round(r.sheetH)+' mm',0,0);ctx.restore();
+  const util=r.usableW*r.usableH>0?((r.placedPieces.reduce((s,p)=>s+p.pw*p.ph,0)/(r.usableW*r.usableH))*100).toFixed(1):'0.0';
+  const usedArea=r.placedPieces.reduce((s,p)=>s+p.pw*p.ph,0);
+  const wasteArea=(r.usableW*r.usableH)-usedArea;
+  ctx.textAlign='left';ctx.font='11px Segoe UI';ctx.fillStyle='#555';
+  const info='Material = '+r.material+' | Size = '+r.sheetW+'\u00d7'+r.sheetH+' | Usable = '+r.usableW+'\u00d7'+r.usableH+' | Util = '+util+'% | Pieces = '+r.placedPieces.length+' | Waste = '+Math.round(wasteArea)+' mm\u00b2 | Zoom = '+Math.round(zoomScale*100)+'%';
+  ctx.fillText(info,ox,oy+r.sheetH*scale+12);
+  $('sheetInfo').textContent=info;
+  $('zoomPct').textContent=Math.round(zoomScale*100)+'%';
+}
+function exportDXF(){
+  if(!results.length){toast('Run nesting first');return}
+  let dxf='0\nSECTION\n2\nENTITIES\n';
+  results.forEach((r,si)=>{
+    dxf+='0\nLINE\n8\nSheet'+(si+1)+'\n10\n0\n20\n0\n30\n0\n11\n'+r.sheetW+'\n21\n0\n31\n0\n';
+    dxf+='0\nLINE\n8\nSheet'+(si+1)+'\n10\n'+r.sheetW+'\n20\n0\n30\n0\n11\n'+r.sheetW+'\n21\n'+r.sheetH+'\n31\n0\n';
+    dxf+='0\nLINE\n8\nSheet'+(si+1)+'\n10\n'+r.sheetW+'\n20\n'+r.sheetH+'\n30\n0\n11\n0\n21\n'+r.sheetH+'\n31\n0\n';
+    dxf+='0\nLINE\n8\nSheet'+(si+1)+'\n10\n0\n20\n'+r.sheetH+'\n30\n0\n11\n0\n21\n0\n31\n0\n';
+    r.placedPieces.forEach(p=>{
+      dxf+='0\nLINE\n8\nPiece\n10\n'+p.x+'\n20\n'+p.y+'\n30\n0\n11\n'+(p.x+p.pw)+'\n21\n'+p.y+'\n31\n0\n';
+      dxf+='0\nLINE\n8\nPiece\n10\n'+(p.x+p.pw)+'\n20\n'+p.y+'\n30\n0\n11\n'+(p.x+p.pw)+'\n21\n'+(p.y+p.ph)+'\n31\n0\n';
+      dxf+='0\nLINE\n8\nPiece\n10\n'+(p.x+p.pw)+'\n20\n'+(p.y+p.ph)+'\n30\n0\n11\n'+p.x+'\n21\n'+(p.y+p.ph)+'\n31\n0\n';
+      dxf+='0\nLINE\n8\nPiece\n10\n'+p.x+'\n20\n'+(p.y+p.ph)+'\n30\n0\n11\n'+p.x+'\n21\n'+p.y+'\n31\n0\n';
+    });
+  });
+  dxf+='0\nENDSEC\n0\nEOF\n';
+  const blob=new Blob([dxf],{type:'application/dxf'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nesting_result.dxf';a.click();
+  toast('DXF exported');
+}
+function exportPDF(){
+  if(!results.length){toast('Run nesting first');return}
+  const win=window.open('','_blank');
+  let html='<!DOCTYPE html><html><head><title>Nesting Result</title><style>';
+  html+='@page{size:landscape;margin:10mm}';
+  html+='body{font-family:Arial,sans-serif;margin:0;padding:10px;font-size:10px}';
+  html+='h1{font-size:16px;margin:0 0 8px;color:#333}';
+  html+='h2{font-size:13px;margin:12px 0 6px;color:#0066cc}';
+  html+='.info{margin:4px 0;color:#555;font-size:10px}';
+  html+='table{border-collapse:collapse;width:100%;margin:6px 0 14px;font-size:9px}';
+  html+='th{background:#e8e8e8;border:1px solid #ccc;padding:3px 5px;text-align:left;font-size:9px}';
+  html+='td{border:1px solid #ddd;padding:2px 5px}';
+  html+='canvas{display:block;margin:8px 0;border:1px solid #ccc}';
+  html+='.stats{display:flex;gap:16px;margin:8px 0;font-size:10px}';
+  html+='.stats span{font-weight:bold;color:#0066cc}';
+  html+='</style></head><body>';
+  html+='<h1>Panel Nesting Result</h1>';
+  const now=new Date();
+  html+='<div class="info">Generated: '+now.toLocaleString()+' | Blade: '+settings.kerf+'mm | Step: '+settings.step+'mm</div>';
+  html+='<div class="stats">';
+  let tA=0,uA=0,pN=0;
+  results.forEach(r=>{tA+=r.sheetW*r.sheetH;r.placedPieces.forEach(p=>{uA+=p.pw*p.ph;pN++})});
+  html+='Yield: <span>'+(tA>0?((uA/tA)*100).toFixed(1)+'%':'0%')+'</span> | ';
+  html+='Placed: <span>'+pN+'</span> | ';
+  html+='Unplaced: <span>'+(pieces.reduce((s,p)=>s+(+p.qty||0),0)-pN)+'</span> | ';
+  html+='Sheets: <span>'+results.length+'</span>';
+  html+='</div>';
+  results.forEach((r,si)=>{
+    html+='<h2>Sheet '+(si+1)+': '+r.sheetW+' x '+r.sheetH+' mm — '+r.material+(r.label?' ['+r.label+']':'')+'</h2>';
+    html+='<table><thead><tr><th>#</th><th>Label</th><th>Width</th><th>Height</th><th>Thickness</th><th>X</th><th>Y</th><th>Texture</th><th>Rotated</th></tr></thead><tbody>';
+    r.placedPieces.forEach((p,pi)=>{
+      html+='<tr><td>'+(pi+1)+'</td><td>'+p.label+'</td><td>'+p.origWid+'</td><td>'+p.origLen+'</td><td>'+(p.thickness||'')+'</td><td>'+Math.round(p.x)+'</td><td>'+Math.round(p.y)+'</td><td>'+p.texture+'</td><td>'+(p.rot?'Yes':'No')+'</td></tr>';
+    });
+    html+='</tbody></table>';
+    html+='<div class="info">Utilization: '+((r.placedPieces.reduce((s,p)=>s+p.pw*p.ph,0)/(r.sheetW*r.sheetH))*100).toFixed(1)+'% | Material: '+r.material+'</div>';
+    html+='<canvas id="c'+si+'" width="'+Math.min(r.sheetW,900)+'" height="'+Math.min(r.sheetH,500)+'"></canvas>';
+  });
+  html+='</body></html>';
+  win.document.write(html);
+  win.document.close();
+  win.onload=function(){
+    results.forEach((r,si)=>{
+      const canvas=win.document.getElementById('c'+si);
+      if(!canvas)return;
+      const ctx=canvas.getContext('2d');
+      const sc=Math.min(880/r.sheetW,480/r.sheetH);
+      canvas.width=Math.ceil(r.sheetW*sc)+2;canvas.height=Math.ceil(r.sheetH*sc)+2;
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.strokeStyle='#0066cc';ctx.lineWidth=2;ctx.strokeRect(1,1,r.sheetW*sc,r.sheetH*sc);
+      ctx.strokeStyle='#e0e0e0';ctx.lineWidth=0.5;
+      for(let gx=100;gx<r.sheetW;gx+=100){ctx.beginPath();ctx.moveTo(1+gx*sc,1);ctx.lineTo(1+gx*sc,1+r.sheetH*sc);ctx.stroke()}
+      for(let gy=100;gy<r.sheetH;gy+=100){ctx.beginPath();ctx.moveTo(1,1+gy*sc);ctx.lineTo(1+r.sheetW*sc,1+gy*sc);ctx.stroke()}
+      r.placedPieces.forEach(p=>{
+        const px=1+p.x*sc,py=1+p.y*sc,pw=p.pw*sc,ph=p.ph*sc;
+        ctx.fillStyle='rgba(74,144,217,0.25)';ctx.fillRect(px,py,pw,ph);
+        ctx.strokeStyle='#4a90d9';ctx.lineWidth=1.5;ctx.strokeRect(px,py,pw,ph);
+        ctx.strokeStyle='rgba(74,144,217,0.3)';ctx.lineWidth=0.5;
+        for(let lx=6;lx<pw;lx+=6){ctx.beginPath();ctx.moveTo(px+lx,py);ctx.lineTo(px+lx,py+ph);ctx.stroke()}
+        ctx.fillStyle='#000';ctx.font='bold 8px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+        if(ph>10&&pw>16){ctx.fillText(p.label,px+pw/2,py+ph/2-5);ctx.font='7px Arial';ctx.fillText(p.origWid+'x'+p.origLen,px+pw/2,py+ph/2+5)}
+        else if(pw>10){ctx.fillText(p.origWid+'x'+p.origLen,px+pw/2,py+ph/2)}
+      });
+    });
+    setTimeout(()=>{win.print()},300);
+  };
+  toast('PDF ready — print dialog opened');
+}
+function exportEBReport(){
+  if(!pieces.length){toast('No pieces to report');return}
+  const win=window.open('','_blank');
+  let html='<!DOCTYPE html><html><head><title>Edge Banding Report</title><style>';
+  html+='@page{size:portrait;margin:10mm}body{font-family:Arial,sans-serif;margin:0;padding:10px;font-size:10px}';
+  html+='h1{font-size:16px;margin:0 0 8px;color:#333}h2{font-size:13px;margin:12px 0 6px;color:#0066cc}';
+  html+='.info{margin:4px 0;color:#555;font-size:10px}';
+  html+='table{border-collapse:collapse;width:100%;margin:6px 0 14px;font-size:9px}';
+  html+='th{background:#e8e8e8;border:1px solid #ccc;padding:3px 5px;text-align:left;font-size:9px}';
+  html+='td{border:1px solid #ddd;padding:2px 5px}';
+  html+='</style></head><body>';
+  html+='<h1>Edge Banding Report</h1>';
+  html+='<div style="margin:8px 0"><button onclick="window.opener.exportEBExcel()" style="padding:6px 12px;font-size:12px;cursor:pointer">&darr; Export to Excel</button></div>';
+  html+='<div class="info">Generated: '+new Date().toLocaleString()+' | EB Allowance: '+settings.ebAllowance+'mm | EB Thickness: '+settings.ebThick+'mm</div>';
+  html+='<table><thead><tr><th>#</th><th>Label</th><th>Width</th><th>Height</th><th>Thickness</th><th>Material</th><th>EB Top</th><th>EB Right</th><th>EB Bottom</th><th>EB Left</th><th>Qty</th><th>Total EB Length (mm)</th></tr></thead><tbody>';
+  let grandTotal=0,pieceTotal=0;const ebTotals={};let unassignedTotal=0;const dash='—';
+  const eb=v=>(v&&v!==dash&&v!=='0'&&v!=='')?v:'Unassigned';
+  pieces.forEach((p,i)=>{
+    let len=(+p.width||0)*2+(+p.length||0)*2;
+    const qty=+p.qty||0;
+    const total=len*qty;
+    grandTotal+=total;pieceTotal+=qty;
+    [['T',p.ebT,+p.width],['R',p.ebR,+p.length],['B',p.ebB,+p.width],['L',p.ebL,+p.length]].forEach(([_,val,edge])=>{
+      if(val&&val!==dash&&val!=='0'&&val!=='')ebTotals[val]=(ebTotals[val]||0)+edge*qty;
+      else unassignedTotal+=edge*qty;
+    });
+    html+='<tr><td>'+(i+1)+'</td><td>'+p.label+'</td><td>'+p.width+'</td><td>'+p.length+'</td><td>'+(p.thickness||'')+'</td><td>'+p.material+'</td><td>'+eb(p.ebT)+'</td><td>'+eb(p.ebR)+'</td><td>'+eb(p.ebB)+'</td><td>'+eb(p.ebL)+'</td><td>'+qty+'</td><td>'+total+'</td></tr>';
+  });
+  html+='</tbody></table>';
+  html+='<div class="info">Total pieces: '+pieceTotal+' | Total EB Length: '+grandTotal+' mm ('+(grandTotal/1000).toFixed(2)+' m)</div>';
+  html+='<h2>Edge Banding Usage by Type</h2>';
+  html+='<table><thead><tr><th>Edge Band (mm)</th><th>Total Length (mm)</th><th>Total Length (m)</th></tr></thead><tbody>';
+  Object.keys(ebTotals).forEach(k=>{html+='<tr><td>'+k+'</td><td>'+ebTotals[k]+'</td><td>'+(ebTotals[k]/1000).toFixed(2)+'</td></tr>';});
+  html+='<tr><td>Unassigned</td><td>'+unassignedTotal+'</td><td>'+(unassignedTotal/1000).toFixed(2)+'</td></tr>';
+  html+='</tbody></table>';
+  html+='</body></html>';
+  win.document.write(html);win.document.close()
+}
+function exportEBExcel(){
+  if(!pieces.length){toast('No pieces to export');return}
+  const dash='—';
+  const eb=v=>(v&&v!==dash&&v!=='0'&&v!=='')?v:'Unassigned';
+  let grandTotal=0,pieceTotal=0;const ebTotals={};let unassignedTotal=0;
+  const reportRows=[['#','Label','Width','Height','Thickness','Material','EB Top','EB Right','EB Bottom','EB Left','Qty','Total EB Length (mm)']];
+  pieces.forEach((p,i)=>{
+    let len=(+p.width||0)*2+(+p.length||0)*2;
+    const qty=+p.qty||0;const total=len*qty;
+    grandTotal+=total;pieceTotal+=qty;
+    [['T',p.ebT,+p.width],['R',p.ebR,+p.length],['B',p.ebB,+p.width],['L',p.ebL,+p.length]].forEach(([_,val,edge])=>{
+      if(val&&val!==dash&&val!=='0'&&val!=='')ebTotals[val]=(ebTotals[val]||0)+edge*qty;
+      else unassignedTotal+=edge*qty;
+    });
+    reportRows.push([i+1,p.label||'',p.width||'',p.length||'',p.thickness||'',p.material||'',eb(p.ebT),eb(p.ebR),eb(p.ebB),eb(p.ebL),qty,total]);
+  });
+  reportRows.push(['','','','','','','','','','','Total:',grandTotal]);
+  const usageRows=[['Edge Band (mm)','Total Length (mm)','Total Length (m)']];
+  Object.keys(ebTotals).forEach(k=>{usageRows.push([k,ebTotals[k],(ebTotals[k]/1000).toFixed(2)]);});
+  usageRows.push(['Unassigned',unassignedTotal,(unassignedTotal/1000).toFixed(2)]);
+  const fname='Edge_Banding_Report_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  if(typeof XLSX==='undefined'){
+    let html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>';
+    html+='body{font-family:Arial,sans-serif}table{border-collapse:collapse;font-size:11px}th{background:#0066cc;color:#fff;border:1px solid #999;padding:4px 6px}td{border:1px solid #ccc;padding:3px 6px}</style></head><body>';
+    html+='<h2>Edge Banding Report</h2><table>'+reportRows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>';
+    html+='<h3>Edge Banding Usage by Type</h3><table>'+usageRows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></body></html>';
+    const blob=new Blob(['﻿'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click();a.remove();toast('EB report exported (XLSX library unavailable)');return;
+  }
+  const wb=XLSX.utils.book_new();
+  const ws1=XLSX.utils.aoa_to_sheet(reportRows);
+  ws1['!cols']=[{wch:4},{wch:14},{wch:8},{wch:8},{wch:9},{wch:16},{wch:8},{wch:8},{wch:9},{wch:8},{wch:5},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws1,'EB Report');
+  const ws2=XLSX.utils.aoa_to_sheet(usageRows);
+  ws2['!cols']=[{wch:16},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Usage by Type');
+  XLSX.writeFile(wb,fname);toast('EB report exported to XLSX')
+}
+window.addEventListener('resize',()=>{if(results.length)drawSheet()});
+$('optSize').addEventListener('change',()=>{if(results.length)drawSheet()});
+$('optLabel').addEventListener('change',()=>{if(results.length)drawSheet()});
+$('optCutIndex').addEventListener('change',()=>{if(results.length)drawSheet()});
+$('optWasteSize').addEventListener('change',()=>{if(results.length)drawSheet()});
+loadSettings();for(let i=0;i<6;i++)addPiece();addStock();renderAll();drawSheet();
+// IndexedDB
+let db=null;const DB_NAME='NestingOptimizerDB';const DB_VERSION=1;
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains('sessions'))d.createObjectStore('sessions',{keyPath:'id',autoIncrement:true});if(!d.objectStoreNames.contains('settings'))d.createObjectStore('settings',{keyPath:'id'})};req.onsuccess=e=>{db=e.target.result;resolve(db)};req.onerror=e=>reject(e)})}
+async function initDB(){try{await openDB();loadLastSession()}catch(e){console.log('IndexedDB not available')}}
+let currentSessionId=null;
+function getState(){return{pieces:JSON.parse(JSON.stringify(pieces)),stock:JSON.parse(JSON.stringify(stock)),settings:JSON.parse(JSON.stringify(settings)),results:JSON.parse(JSON.stringify(results)),activeSheet,unplacedItems:JSON.parse(JSON.stringify(unplacedItems)),name:'',date:new Date().toISOString()}}
+function setState(s){pieces=s.pieces||[];stock=s.stock||[];settings=s.settings||settings;results=s.results||[];activeSheet=s.activeSheet||0;unplacedItems=s.unplacedItems||[];currentSessionId=s.id||null;renderAll();if(results.length)drawSheet()}
+async function saveSession(name){
+  if(!db)try{await openDB()}catch(e){toast('DB not available');return}
+  const state=getState();
+  if(currentSessionId){
+    state.id=currentSessionId;state.name=name||'Session';state.date=new Date().toISOString();
+    return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readwrite');tx.objectStore('sessions').put(state).onsuccess=()=>{toast('Updated: '+state.name);resolve()};tx.onerror=e=>reject(e)})
+  }else{
+    state.name=name||prompt('Session name:','Session '+new Date().toLocaleDateString())||'Unnamed';
+    return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readwrite');tx.objectStore('sessions').add(state).onsuccess=e=>{currentSessionId=e.target.result;toast('Saved: '+state.name);resolve()};tx.onerror=e=>reject(e)})
+  }
+}
+async function loadSession(id){
+  if(!db)return;
+  return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readonly');tx.objectStore('sessions').get(id).onsuccess=e=>{if(e.target.result){currentSessionId=e.target.result.id;setState(e.target.result);toast('Loaded: '+e.target.result.name)}resolve()};tx.onerror=e=>reject(e)})
+}
+async function deleteSession(id){
+  if(!db)return;
+  return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readwrite');tx.objectStore('sessions').delete(id).onsuccess=()=>{toast('Deleted');resolve()};tx.onerror=e=>reject(e)})
+}
+async function loadLastSession(){
+  if(!db)return;
+  return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readonly');const req=tx.objectStore('sessions').openCursor(null,'prev');req.onsuccess=e=>{const cursor=e.target.result;if(cursor){currentSessionId=cursor.value.id;setState(cursor.value);toast('Auto-loaded: '+cursor.value.name)}resolve()};tx.onerror=e=>reject(e)})
+}
+async function getSessionList(){
+  if(!db)return[];
+  return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readonly');const req=tx.objectStore('sessions').getAll();req.onsuccess=e=>resolve(e.target.result||[]);tx.onerror=e=>resolve([])})
+}
+function openSessionModal(){getSessionList().then(list=>{const el=$('sessionList');if(!list.length){el.innerHTML='<p style="color:#888;font-size:12px">No saved sessions</p>'}else{el.innerHTML=list.map(s=>'<div style="display:flex;align-items:center;gap:8px;padding:6px;border-bottom:1px solid #eee"><div style="flex:1"><b>'+s.name+'</b><br><span style="font-size:10px;color:#888">'+new Date(s.date).toLocaleString()+' | '+s.pieces.length+' pieces | '+s.stock.length+' stock</span></div><button class="btn btn-accent" onclick="loadSession('+s.id+');closeSessionModal()">Load</button><button class="btn btn-red" onclick="if(confirm(\'Delete?\'))deleteSession('+s.id+').then(()=>openSessionModal())">Del</button></div>').join('')}});$('sessionModal').classList.add('show')}
+function closeSessionModal(){$('sessionModal').classList.remove('show')}
+function findOffcuts(sheet,pieces){
+  const MIN=50,EPS=1e-6;
+  const W=sheet.usableW,H=sheet.usableH;
+  if(!W||!H)return[];
+  const R=(pieces||[]).filter(p=>+p.pw>0&&+p.ph>0).map(p=>({x:+p.x||0,y:+p.y||0,w:+p.pw,h:+p.ph}));
+  if(!R.length)return[];
+  const ySet=new Set([0,H]);
+  R.forEach(r=>{ySet.add(r.y);ySet.add(r.y+r.h)});
+  const Y=[...ySet].sort((a,b)=>a-b);
+  const bands=Y.slice(0,-1).map((y0,i)=>{
+    const y1=Y[i+1];
+    if(y1-y0<EPS)return null;
+    const span=R.filter(r=>r.y<=y0&&r.y+r.h>=y1);
+    const xs=[0,...span.flatMap(r=>[r.x,r.x+r.w]),W].sort((a,b)=>a-b);
+    const free=[];
+    for(let j=0;j<xs.length-1;j++){
+      const a=xs[j],b=xs[j+1];
+      if(b-a<EPS)continue;
+      if(!span.some(r=>r.x<=a&&r.x+r.w>=b))free.push([a,b]);
+    }
+    return{y0,y1,free};
+  }).filter(Boolean);
+  const same=(f,a,b)=>Math.abs(f[0]-a)<EPS&&Math.abs(f[1]-b)<EPS;
+  const out=[];
+  bands.forEach((band,i)=>{
+    band.free.forEach(([x0,x1])=>{
+      if(i>0&&bands[i-1].free.some(f=>same(f,x0,x1)))return;
+      let j=i;
+      while(j+1<bands.length&&bands[j+1].free.some(f=>same(f,x0,x1)))j++;
+      const h=Math.round(bands[j].y1-band.y0);
+      const w=Math.round(x1-x0);
+      if(w>=MIN&&h>=MIN)out.push({x:Math.round(x0),y:Math.round(band.y0),w,h,material:sheet.material,thickness:sheet.thickness||'',texture:sheet.texture});
+    });
+  });
+  return out;
+}
+let offcuts=[];
+function detectOffcuts(){
+  offcuts=[];
+  results.forEach((r,si)=>{
+    if(!r.placedPieces||!r.placedPieces.length)return;
+    const off=findOffcuts(r,r.placedPieces);
+    offcuts.push(...off.map(o=>({...o,sheetIdx:si+1})));
+  });
+}
+function renderOffcutList(){
+  const el=$('offcutList');
+  if(!offcuts.length){el.innerHTML='<p style="color:#888;font-size:12px">No offcuts detected</p>'}
+  else{el.innerHTML='<table style="width:100%;font-size:12px"><thead><tr><th>#</th><th>Width</th><th>Height</th><th>Material</th><th>Thickness</th><th>Sheet</th><th></th></tr></thead><tbody>'+offcuts.map((o,i)=>'<tr><td>'+(i+1)+'</td><td>'+o.w+'mm</td><td>'+o.h+'mm</td><td>'+(o.material||'')+'</td><td>'+(o.thickness||'')+'mm</td><td>#'+o.sheetIdx+'</td><td><button class="btn btn-green" style="font-size:10px" onclick="saveOffcutAsStock('+i+')">Save</button> <button class="btn btn-red" style="font-size:10px" onclick="removeOffcut('+i+')">Del</button></td></tr>').join('')+'</tbody></table>'}
+}
+function openOffcutModal(){
+  detectOffcuts();
+  renderOffcutList();
+  $('offcutModal').classList.add('show');
+}
+function closeOffcutModal(){$('offcutModal').classList.remove('show')}
+function saveOffcutAsStock(i){
+  const o=offcuts[i];
+  addStock();const s=stock[stock.length-1];
+  s.width=o.w;s.height=o.h;s.material=o.material;s.thickness=o.thickness;s.texture=o.texture||'V';s.preLamF=false;s.preLamB=false;s.ebThickT=0;s.ebThickR=0;s.ebThickB=0;s.ebThickL=0;
+  renderStock();toast('Offcut saved as stock');
+}
+function removeOffcut(i){offcuts.splice(i,1);renderOffcutList()}
+function saveAllOffcuts(){offcuts.forEach(o=>{addStock();const s=stock[stock.length-1];s.width=o.w;s.height=o.h;s.material=o.material;s.thickness=o.thickness;s.texture=o.texture||'V';s.preLamF=false;s.preLamB=false;s.ebThickT=0;s.ebThickR=0;s.ebThickB=0;s.ebThickL=0});renderStock();closeOffcutModal();toast(offcuts.length+' offcuts saved as stock')}
+let pasteTarget='pieces';
+function openPasteModal(target){
+  pasteTarget=target;
+  $('pasteModalTitle').textContent=target==='pieces'?'Paste Pieces':'Paste Stock';
+  $('pasteArea').value='';$('pastePreview').textContent='';
+  $('pasteModal').classList.add('show');
+  setTimeout(()=>$('pasteArea').focus(),100);
+}
+function closePasteModal(){$('pasteModal').classList.remove('show')}
+function parseTSV(text){
+  const lines=text.trim().split('\n').filter(l=>l.trim());
+  return lines.map(line=>line.split('\t').map(c=>c.trim()));
+}
+$('pasteArea').addEventListener('input',function(){
+  const rows=parseTSV(this.value);
+  $('pastePreview').textContent=rows.length?'Preview: '+rows.length+' rows detected':'';
+});
+function confirmPaste(){
+  const rows=parseTSV($('pasteArea').value);
+  if(!rows.length){toast('No data to paste');return}
+  let added=0;
+  if(pasteTarget==='pieces'){
+    rows.forEach(r=>{
+      if(r.length<2)return;
+      const w=parseFloat(r[0])||0;const h=parseFloat(r[1])||0;
+      if(w<=0||h<=0)return;
+      const q=r.length>2?parseInt(r[2])||1:1;
+      const thick=r.length>3?parseFloat(r[3])||settings.sheetThick:settings.sheetThick;
+      const mat=r.length>4?r[4]||settings.material:settings.material;
+      let tex='V';
+      if(r.length>5){const t=r[5].toUpperCase();if(t==='V'||t==='F'||t==='H')tex=t}
+      const lbl=r.length>6?r[6]:'';
+      let ebT='\u2014',ebR='\u2014',ebB='\u2014',ebL='\u2014';
+      if(r.length>7)ebT=r[7]||'\u2014';
+      if(r.length>8)ebR=r[8]||'\u2014';
+      if(r.length>9)ebB=r[9]||'\u2014';
+      if(r.length>10)ebL=r[10]||'\u2014';
+      pieces.push({id:genId(),length:h,width:w,qty:q,thickness:thick,material:mat,texture:tex,label:lbl,ebT,ebR,ebB,ebL,color:getColor()});
+      added++;
+    });
+    renderPieces();
+  }else{
+    rows.forEach(r=>{
+      if(r.length<2)return;
+      const w=parseFloat(r[0])||0;const h=parseFloat(r[1])||0;
+      if(w<=0||h<=0)return;
+      const q=r.length>2?parseInt(r[2])||1:1;
+      const thick=r.length>3?parseFloat(r[3])||settings.sheetThick:settings.sheetThick;
+      const mat=r.length>4?r[4]||settings.material:settings.material;
+      let tex='V';
+      if(r.length>5){const t=r[5].toUpperCase();if(t==='V'||t==='F'||t==='H')tex=t}
+      const lbl=r.length>6?r[6]:'';
+      stock.push({id:genId(),width:w,length:h,qty:q,thickness:thick,material:mat,texture:tex,label:lbl,price:0,preLamF:false,preLamB:false,ebThickT:0,ebThickR:0,ebThickB:0,ebThickL:0,priority:0,color:getColor()});
+      added++;
+    });
+    renderStock();
+  }
+  closePasteModal();
+  toast(added+' rows pasted');
+}
+function copyTable(type){
+  let headers,data;
+  if(type==='pieces'){
+    headers=['Width','Height','Qty','Thickness','Material','Texture','Label','EB-T','EB-R','EB-B','EB-L'];
+    data=pieces.map(p=>[p.width,p.length,p.qty,p.thickness,p.material,p.texture,p.label,p.ebT,p.ebR,p.ebB,p.ebL]);
+  }else if(type==='stock'){
+    headers=['Width','Height','Qty','Thickness','Material','Texture','Label','Price','TrimT','TrimL','TrimB','TrimR','PF','PB','ET','ER','EB','EL','Priority'];
+    data=stock.map(s=>[s.width,s.length,s.qty,s.thickness,s.material,s.texture,s.label,s.price,s.trimT,s.trimL,s.trimB,s.trimR,s.preLamF?1:0,s.preLamB?1:0,s.ebThickT>0?1:0,s.ebThickR>0?1:0,s.ebThickB>0?1:0,s.ebThickL>0?1:0,s.priority]);
+  }else{
+    headers=['Sheet','Label','Width','Height','X','Y','Rotated','Material','Thickness'];
+    data=[];
+    results.forEach((r,si)=>{r.placedPieces.forEach(p=>{data.push([si+1,p.label,p.origWid,p.origLen,Math.round(p.x),Math.round(p.y),p.rot?'Yes':'No',p.material,p.thickness])})});
+  }
+  const tsv=headers.join('\t')+'\n'+data.map(r=>r.join('\t')).join('\n');
+  navigator.clipboard.writeText(tsv).then(()=>toast(type+' copied — paste into Excel')).catch(()=>toast('Copy failed'));
+}
+
+function zoomIn(){zoomScale=Math.min(zoomScale*1.25,10);drawSheet()}
+function zoomOut(){zoomScale=Math.max(zoomScale/1.25,0.1);drawSheet()}
+function resetZoom(){zoomScale=1;zoomX=0;zoomY=0;drawSheet()}
+(function initPanZoom(){
+  var c=$('nestCanvas');
+  c.addEventListener('mousedown',function(e){
+    if(e.button===0){isPanning=true;panStartX=e.clientX-zoomX;panStartY=e.clientY-zoomY;c.style.cursor='grabbing'}
+  });
+  window.addEventListener('mousemove',function(e){
+    if(!isPanning)return;
+    zoomX=e.clientX-panStartX;zoomY=e.clientY-panStartY;drawSheet();
+  });
+  window.addEventListener('mouseup',function(){isPanning=false;var c=$('nestCanvas');if(c)c.style.cursor=''});
+  c.addEventListener('wheel',function(e){
+    e.preventDefault();
+    var rect=c.getBoundingClientRect();
+    var mx=e.clientX-rect.left;var my=e.clientY-rect.top;
+    var oldScale=zoomScale;
+    if(e.deltaY<0){zoomScale=Math.min(zoomScale*1.1,10)}else{zoomScale=Math.max(zoomScale/1.1,0.1)}
+    var factor=zoomScale/oldScale;
+    zoomX=mx-factor*(mx-zoomX);
+    zoomY=my-factor*(my-zoomY);
+    drawSheet();
+  },{passive:false});
+  c.addEventListener('contextmenu',function(e){e.preventDefault()});
+})();
+function renderSheetToSVG(r,scale){
+  scale=scale||3;
+  var w=r.sheetW*scale;var h=r.sheetH*scale;
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">';
+  svg+='<rect width="'+w+'" height="'+h+'" fill="#fff"/>';
+  svg+='<rect x="0" y="0" width="'+w+'" height="'+h+'" fill="none" stroke="#0066cc" stroke-width="2"/>';
+  svg+='<text x="'+w/2+'" y="-6" text-anchor="middle" font-size="'+11*scale+'" fill="#333" font-family="Arial">'+Math.round(r.sheetW)+' mm</text>';
+  r.placedPieces.forEach(function(p){
+    var px=p.x*scale,py=p.y*scale,pw=p.pw*scale,ph=p.ph*scale;
+    svg+='<rect x="'+px+'" y="'+py+'" width="'+pw+'" height="'+ph+'" fill="'+(p.color||'#4a90d9')+'" fill-opacity="0.35" stroke="'+(p.color||'#4a90d9')+'" stroke-width="1.5"/>';
+    if(p.texture==='H'){
+      for(var ly=8*scale;ly<ph;ly+=8*scale){svg+='<line x1="'+px+'" y1="'+(py+ly)+'" x2="'+(px+pw)+'" y2="'+(py+ly)+'" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.3" stroke-width="0.5"/>'}
+      var ay=py+ph/2,ax=px+pw/2;
+      svg+='<line x1="'+ax+'" y1="'+(ay-6*scale)+'" x2="'+ax+'" y2="'+(ay+6*scale)+'" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.5" stroke-width="1"/>';
+      svg+='<polyline points="'+(ax-3*scale)+','+(ay+3*scale)+' '+ax+','+(ay+6*scale)+' '+(ax+3*scale)+','+(ay+3*scale)+'" fill="none" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.5" stroke-width="1"/>';
+    }else if(p.texture==='V'&&!p.rot){
+      for(var lx=8*scale;lx<pw;lx+=8*scale){svg+='<line x1="'+(px+lx)+'" y1="'+py+'" x2="'+(px+lx)+'" y2="'+(py+ph)+'" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.3" stroke-width="0.5"/>'}
+      var ay=py+ph/2,ax=px+pw/2;
+      svg+='<line x1="'+(ax-6*scale)+'" y1="'+ay+'" x2="'+(ax+6*scale)+'" y2="'+ay+'" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.5" stroke-width="1"/>';
+      svg+='<polyline points="'+(ax+3*scale)+','+(ay-3*scale)+' '+(ax+6*scale)+','+ay+' '+(ax+3*scale)+','+(ay+3*scale)+'" fill="none" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.5" stroke-width="1"/>';
+    }else{
+      for(var lx=8*scale;lx<pw;lx+=8*scale){svg+='<line x1="'+(px+lx)+'" y1="'+py+'" x2="'+(px+lx)+'" y2="'+(py+ph)+'" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.3" stroke-width="0.5"/>'}
+    }
+    var fontSize=Math.max(8,Math.min(12,p.pw/8))*scale;
+    var lines=[];
+    if(p.label)lines.push(p.label);
+    lines.push(Math.round(p.origWid)+'x'+Math.round(p.origLen));
+    if(p.rot)lines.push('rot');
+    var lineH=fontSize+2*scale;var startY=py+ph/2-(lines.length*lineH)/2;
+    lines.forEach(function(ln,li){
+      svg+='<text x="'+(px+pw/2)+'" y="'+(startY+li*lineH+lineH/2)+'" text-anchor="middle" dominant-baseline="central" font-size="'+fontSize+'" fill="#000" font-family="Arial">'+ln+'</text>';
+    });
+  });
+  svg+='</svg>';
+  return svg;
+}
+function loadJSZip(cb){
+  if(window.JSZip){cb();return}
+  var s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+  s.onload=function(){cb()};
+  s.onerror=function(){toast('Failed to load JSZip library')};
+  document.head.appendChild(s);
+}
+function exportAllSheetsSVG(){
+  if(!results.length){toast('Run nesting first');return}
+  loadJSZip(function(){
+    var zip=new JSZip();
+    results.forEach(function(r,i){
+      var svg=renderSheetToSVG(r,3);
+      zip.file('Sheet_'+(i+1)+'.svg',svg);
+    });
+    zip.generateAsync({type:'blob'}).then(function(blob){
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nesting_sheets.svg.zip';a.click();
+      toast('SVG files exported as ZIP');
+    });
+  });
+}
+function exportAllSheetsPNG(){
+  if(!results.length){toast('Run nesting first');return}
+  loadJSZip(function(){
+    var zip=new JSZip();var done=0;var total=results.length;
+    results.forEach(function(r,i){
+      var svg=renderSheetToSVG(r,3);
+      var img=new Image();
+      var blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
+      var url=URL.createObjectURL(blob);
+      img.onload=function(){
+        var c=document.createElement('canvas');
+        c.width=img.width;c.height=img.height;
+        var ctx=c.getContext('2d');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+        ctx.drawImage(img,0,0);
+        URL.revokeObjectURL(url);
+        c.toBlob(function(pngBlob){
+          zip.file('Sheet_'+(i+1)+'.png',pngBlob);
+          done++;
+          if(done===total){
+            zip.generateAsync({type:'blob'}).then(function(zipBlob){
+              var a=document.createElement('a');a.href=URL.createObjectURL(zipBlob);a.download='nesting_sheets.png.zip';a.click();
+              toast('PNG files exported as ZIP');
+            });
+          }
+        },'image/png');
+      };
+      img.src=url;
+    });
+  });
+}
+
+try{initDB()}catch(e){console.log('DB init skipped:',e)}
+</script>
+</body>
+</html>
