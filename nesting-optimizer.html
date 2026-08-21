@@ -1064,6 +1064,12 @@ canvas{
   <button class="btn" onclick="openStickerModal()" title="Print Stickers">Stickers</button>
   <button class="btn btn-accent" onclick="exportAllSheetsSVG()" title="Export all sheets as SVG">SVG</button>
   <button class="btn btn-accent" onclick="exportAllSheetsPNG()" title="Export all sheets as PNG">PNG</button>
+  <button class="btn btn-accent" onclick="exportGCode()" title="Export G-Code for CNC">G-Code</button>
+  <button class="btn btn-accent" onclick="exportCSV()" title="Export nesting data as CSV">CSV</button>
+  <button class="btn btn-accent" onclick="exportJSON()" title="Export nesting data as JSON">JSON</button>
+  <button class="btn btn-accent" onclick="exportPrintPDF()" title="Print-ready PDF with crop marks">Print PDF</button>
+  <button class="btn btn-accent" onclick="exportDXFLayers()" title="DXF with separate layers">DXF+</button>
+  <button class="btn btn-accent" onclick="exportBarcodes()" title="Export barcodes for all pieces">Barcodes</button>
   <div class="sep"></div>
   <button class="btn" onclick="openOffcutModal()" title="Manage Offcuts">Offcuts</button>
   <button class="btn" onclick="saveSession()" title="Save Session (Ctrl+S)">Save</button>
@@ -2802,6 +2808,301 @@ function exportAllSheetsPNG(){
 
 // Initialize IndexedDB and auto-load last session
 // Wrapped in try-catch for environments where IndexedDB is unavailable
+
+
+// ===========================================================================
+// Export & Integration Functions
+// ===========================================================================
+
+// ---------------------------------------------------------------------------
+// G-Code Generation - Direct CNC machine code output
+// Generates standard G-code for CNC routers/laser cutters
+// Format: G00 (rapid move), G01 (linear cut), M03/M05 (spindle on/off)
+// ---------------------------------------------------------------------------
+function exportGCode(){
+  if(!results.length){toast('Run nesting first');return}
+  var gcode='; ========================================\n';
+  gcode+='; Panel Nesting G-Code - Generated '+new Date().toLocaleString()+'\n';
+  gcode+='; Material: '+settings.material+' | Kerf: '+settings.kerf+'mm\n';
+  gcode+='; ========================================\n\n';
+  gcode+='G21 ; Set units to mm\n';
+  gcode+='G90 ; Absolute positioning\n';
+  gcode+='G17 ; XY plane selection\n\n';
+  results.forEach(function(r,si){
+    gcode+='; --- Sheet '+(si+1)+': '+r.sheetW+'x'+r.sheetH+'mm ('+r.material+') ---\n';
+    gcode+='; Pieces: '+r.placedPieces.length+' | Util: ';
+    var util=r.usableW*r.usableH>0?((r.placedPieces.reduce(function(s,p){return s+p.pw*p.ph},0)/(r.usableW*r.usableH))*100).toFixed(1):'0.0';
+    gcode+=util+'%\n\n';
+    gcode+='G00 X0 Y0 ; Home\n';
+    gcode+='M03 S10000 ; Spindle ON\n\n';
+    r.placedPieces.forEach(function(p,pi){
+      gcode+='; Piece '+(pi+1)+': '+(p.label||'')+' ('+p.origWid+'x'+p.origLen+'mm)\n';
+      var x=p.x,y=p.y,w=p.pw,h=p.ph;
+      gcode+='G00 X'+x.toFixed(1)+' Y'+y.toFixed(1)+' ; Rapid to start\n';
+      gcode+='G01 X'+(x+w).toFixed(1)+' Y'+y.toFixed(1)+' F2000 ; Cut bottom edge\n';
+      gcode+='G01 X'+(x+w).toFixed(1)+' Y'+(y+h).toFixed(1)+' ; Cut right edge\n';
+      gcode+='G01 X'+x.toFixed(1)+' Y'+(y+h).toFixed(1)+' ; Cut top edge\n';
+      gcode+='G01 X'+x.toFixed(1)+' Y'+y.toFixed(1)+' ; Cut left edge (close)\n';
+      gcode+='G00 Z5 ; Lift\n\n';
+    });
+    gcode+='M05 ; Spindle OFF\n';
+    gcode+='G00 X0 Y0 ; Return home\n\n';
+  });
+  gcode+='M30 ; Program end\n';
+  var blob=new Blob([gcode],{type:'text/plain'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nesting_result.nc';a.click();
+  toast('G-Code exported');
+}
+
+// ---------------------------------------------------------------------------
+// CSV Export - Machine-readable nesting data
+// Exports all placed pieces with coordinates, dimensions, and metadata
+// ---------------------------------------------------------------------------
+function exportCSV(){
+  if(!results.length){toast('Run nesting first');return}
+  var headers=['Sheet','Piece#','Label','OrigW','OrigH','PlacedW','PlacedH','X','Y','Rotated','Material','Thickness','Texture','EB-T','EB-R','EB-B','EB-L'];
+  var rows=[headers.join(',')];
+  results.forEach(function(r,si){
+    r.placedPieces.forEach(function(p,pi){
+      rows.push([
+        si+1,pi+1,
+        '"'+(p.label||'').replace(/"/g,'""')+'"',
+        p.origWid,p.origLen,p.pw,p.ph,
+        Math.round(p.x),Math.round(p.y),
+        p.rot?'Yes':'No',
+        '"'+(p.material||'')+'"',
+        p.thickness||'',
+        p.texture||'',
+        p.ebT||'',p.ebR||'',p.ebB||'',p.ebL||''
+      ].join(','));
+    });
+  });
+  var blob=new Blob([rows.join('\n')],{type:'text/csv'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nesting_result.csv';a.click();
+  toast('CSV exported');
+}
+
+// ---------------------------------------------------------------------------
+// JSON Export - Full nesting data in machine-readable format
+// Includes settings, pieces, stock, results, and metadata
+// ---------------------------------------------------------------------------
+function exportJSON(){
+  if(!results.length){toast('Run nesting first');return}
+  var data={
+    meta:{
+      generated:new Date().toISOString(),
+      version:'1.0',
+      generator:'Panel Nesting Optimizer'
+    },
+    settings:settings,
+    summary:{
+      totalSheets:results.length,
+      totalPieces:results.reduce(function(s,r){return s+r.placedPieces.length},0),
+      utilization:0,
+      totalWaste:0
+    },
+    sheets:[]
+  };
+  var totalArea=0,totalUsed=0;
+  results.forEach(function(r,si){
+    var usedArea=r.placedPieces.reduce(function(s,p){return s+p.pw*p.ph},0);
+    var sheetArea=r.usableW*r.usableH;
+    totalArea+=sheetArea;totalUsed+=usedArea;
+    data.sheets.push({
+      index:si+1,
+      material:r.material,
+      width:r.sheetW,height:r.sheetH,
+      usableW:r.usableW,usableH:r.usableH,
+      utilization:((usedArea/sheetArea)*100).toFixed(1)+'%',
+      pieces:r.placedPieces.map(function(p,pi){
+        return{index:pi+1,label:p.label||'',origW:p.origWid,origH:p.origLen,placedW:p.pw,placedH:p.ph,x:Math.round(p.x),y:Math.round(p.y),rotated:!!p.rot,material:p.material,thickness:p.thickness,texture:p.texture,eb:{top:p.ebT,right:p.ebR,bottom:p.ebB,left:p.ebL}};
+      })
+    });
+  });
+  data.summary.utilization=totalArea>0?((totalUsed/totalArea)*100).toFixed(1)+'%':'0%';
+  data.summary.totalWaste=totalArea-totalUsed;
+  var json=JSON.stringify(data,null,2);
+  var blob=new Blob([json],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nesting_result.json';a.click();
+  toast('JSON exported');
+}
+
+// ---------------------------------------------------------------------------
+// Print-Ready PDF - High-res PDF with crop marks and registration
+// Opens a new window with professional print layout including:
+// - Crop marks at corners
+// - Registration marks for alignment
+// - Color bars for print calibration
+// - Piece labels with barcodes
+// ---------------------------------------------------------------------------
+function exportPrintPDF(){
+  if(!results.length){toast('Run nesting first');return}
+  var win=window.open('','_blank');
+  var h='<!DOCTYPE html><html><head><title>Print-Ready Nesting</title>';
+  h+='<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script>';
+  h+='<style>';
+  h+='@page{size:landscape;margin:5mm}body{margin:0;padding:0;font-family:Arial,sans-serif;font-size:9px;background:#fff}';
+  h+='*{box-sizing:border-box}';
+  h+='.page{width:297mm;height:210mm;margin:5mm auto;position:relative;border:0.5px solid #ccc;page-break-after:always;overflow:hidden}';
+  h+='.page:last-child{page-break-after:auto}';
+  h+='.crop-mark{position:absolute;width:8px;height:8px;border:0.5px solid #000}';
+  h+='.crop-tl{top:-1px;left:-1px;border-right:none;border-bottom:none}';
+  h+='.crop-tr{top:-1px;right:-1px;border-left:none;border-bottom:none}';
+  h+='.crop-bl{bottom:-1px;left:-1px;border-right:none;border-top:none}';
+  h+='.crop-br{bottom:-1px;right:-1px;border-left:none;border-top:none}';
+  h+='.reg-mark{position:absolute;width:12px;height:12px;border:1px solid #000;border-radius:50%}';
+  h+='.reg-mark::before{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4px;height:4px;background:#000;border-radius:50%}';
+  h+='.sheet-box{position:absolute;top:15mm;left:20mm;right:20mm;bottom:20mm;border:2px solid #0066cc}';
+  h+='.piece{position:absolute;border:1.5px solid #333;background:rgba(74,144,217,0.2);overflow:hidden}';
+  h+='.piece-label{font-size:7px;font-weight:bold;text-align:center;padding:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,255,255,0.9);border-bottom:1px solid #ddd}';
+  h+='.piece-size{font-size:6px;text-align:center;color:#666;padding:1px}';
+  h+='.piece-barcode{text-align:center;padding:1px}';
+  h+='.piece-barcode svg{max-width:100%;max-height:20px}';
+  h+='.color-bar{position:absolute;bottom:3mm;left:20mm;display:flex;gap:1px}';
+  h+='.color-bar div{width:4mm;height:3mm;border:0.5px solid #999}';
+  h+='.info-strip{position:absolute;bottom:3mm;right:20mm;font-size:7px;color:#666}';
+  h+='@media print{body{margin:0;padding:0}.page{margin:0;border:none}}';
+  h+='</style></head><body>';
+  results.forEach(function(r,si){
+    var sw=r.sheetW,sh=r.sheetH;
+    var scaleX=(257/sw),scaleY=(175/sh);
+    var sc=Math.min(scaleX,scaleY);
+    h+='<div class="page">';
+    h+='<div class="crop-mark crop-tl" style="top:10mm;left:15mm"></div>';
+    h+='<div class="crop-mark crop-tr" style="top:10mm;right:15mm"></div>';
+    h+='<div class="crop-mark crop-bl" style="bottom:15mm;left:15mm"></div>';
+    h+='<div class="crop-mark crop-br" style="bottom:15mm;right:15mm"></div>';
+    h+='<div class="reg-mark" style="top:8mm;left:50%;transform:translateX(-50%)"></div>';
+    h+='<div class="reg-mark" style="bottom:10mm;left:50%;transform:translateX(-50%)"></div>';
+    h+='<div class="sheet-box">';
+    r.placedPieces.forEach(function(p,pi){
+      var px=p.x*sc,py=p.y*sc,pw=p.pw*sc,ph=p.ph*sc;
+      h+='<div class="piece" style="left:'+px+'mm;top:'+py+'mm;width:'+pw+'mm;height:'+ph+'mm">';
+      h+='<div class="piece-label">'+(p.label||'#'+(pi+1))+'</div>';
+      h+='<div class="piece-size">'+p.origWid+' x '+p.origLen+'</div>';
+      h+='<div class="piece-barcode"><svg class="barcode-'+si+'-'+pi+'"></svg></div>';
+      h+='</div>';
+    });
+    h+='</div>';
+    var colors=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6','#1abc9c','#34495e'];
+    h+='<div class="color-bar">';
+    colors.forEach(function(c){h+='<div style="background:'+c+'"></div>'});
+    h+='</div>';
+    h+='<div class="info-strip">Sheet '+(si+1)+' | '+sw+'x'+sh+'mm | '+r.material+' | '+r.placedPieces.length+' pieces | '+new Date().toLocaleString()+'</div>';
+    h+='</div>';
+  });
+  h+='<script>';
+  h+='document.addEventListener("DOMContentLoaded",function(){';
+  h+='if(typeof JsBarcode!=="undefined"){';
+  results.forEach(function(r,si){
+    r.placedPieces.forEach(function(p,pi){
+      var code=(p.label||'P'+(pi+1)).replace(/[^a-zA-Z0-9]/g,'').substring(0,12);
+      h+='try{JsBarcode(".barcode-'+si+'-'+pi+'","'+code+'",{format:"CODE128",width:1,height:15,displayValue:false,margin:0})}catch(e){}';
+    });
+  });
+  h+='}});<\/script>';
+  h+='</body></html>';
+  win.document.write(h);win.document.close();
+  setTimeout(function(){win.print()},500);
+  toast('Print-ready PDF opened');
+}
+
+// ---------------------------------------------------------------------------
+// DXF with Layers - Separate layers for cuts, engraving, markings
+// Layers: SHEET (blue), CUTS (red), LABELS (green), DIMENSIONS (gray)
+// ---------------------------------------------------------------------------
+function exportDXFLayers(){
+  if(!results.length){toast('Run nesting first');return}
+  var dxf='0\nSECTION\n2\nTABLES\n';
+  dxf+='0\nTABLE\n2\nLAYER\n70\n5\n';
+  dxf+='0\nLAYER\n2\nSHEET\n70\n0\n62\n5\n6\nCONTINUOUS\n';
+  dxf+='0\nLAYER\n2\nCUTS\n70\n0\n62\n1\n6\nCONTINUOUS\n';
+  dxf+='0\nLAYER\n2\nENGRAVE\n70\n0\n62\n3\n6\nCONTINUOUS\n';
+  dxf+='0\nLAYER\n2\nLABELS\n70\n0\n62\n7\n6\nCONTINUOUS\n';
+  dxf+='0\nLAYER\n2\nDIMENSIONS\n70\n0\n62\n8\n6\nCONTINUOUS\n';
+  dxf+='0\nENDTAB\n0\nENDSEC\n';
+  dxf+='0\nSECTION\n2\nENTITIES\n';
+  results.forEach(function(r,si){
+    var sn='S'+(si+1);
+    dxf+='0\nLINE\n8\nSHEET\n62\n5\n10\n0\n20\n0\n30\n0\n11\n'+r.sheetW+'\n21\n0\n31\n0\n';
+    dxf+='0\nLINE\n8\nSHEET\n62\n5\n10\n'+r.sheetW+'\n20\n0\n30\n0\n11\n'+r.sheetW+'\n21\n'+r.sheetH+'\n31\n0\n';
+    dxf+='0\nLINE\n8\nSHEET\n62\n5\n10\n'+r.sheetW+'\n20\n'+r.sheetH+'\n30\n0\n11\n0\n21\n'+r.sheetH+'\n31\n0\n';
+    dxf+='0\nLINE\n8\nSHEET\n62\n5\n10\n0\n20\n'+r.sheetH+'\n30\n0\n11\n0\n21\n0\n31\n0\n';
+    r.placedPieces.forEach(function(p,pi){
+      var x=p.x,y=p.y,w=p.pw,h=p.ph;
+      dxf+='0\nLINE\n8\nCUTS\n62\n1\n10\n'+x+'\n20\n'+y+'\n30\n0\n11\n'+(x+w)+'\n21\n'+y+'\n31\n0\n';
+      dxf+='0\nLINE\n8\nCUTS\n62\n1\n10\n'+(x+w)+'\n20\n'+y+'\n30\n0\n11\n'+(x+w)+'\n21\n'+(y+h)+'\n31\n0\n';
+      dxf+='0\nLINE\n8\nCUTS\n62\n1\n10\n'+(x+w)+'\n20\n'+(y+h)+'\n30\n0\n11\n'+x+'\n21\n'+(y+h)+'\n31\n0\n';
+      dxf+='0\nLINE\n8\nCUTS\n62\n1\n10\n'+x+'\n20\n'+(y+h)+'\n30\n0\n11\n'+x+'\n21\n'+y+'\n31\n0\n';
+      dxf+='0\nTEXT\n8\nLABELS\n62\n7\n10\n'+(x+2)+'\n20\n'+(y+2)+'\n30\n0\n40\n3\n1\n'+(p.label||'#'+(pi+1))+'\n';
+      dxf+='0\nTEXT\n8\nLABELS\n62\n7\n10\n'+(x+2)+'\n20\n'+(y+5)+'\n30\n0\n40\n2.5\n1\n'+p.origWid+'x'+p.origLen+'\n';
+    });
+    dxf+='0\nTEXT\n8\nDIMENSIONS\n62\n8\n10\n'+(r.sheetW/2)+'\n20\n'+(-5)+'\n30\n0\n40\n3\n1\n'+r.sheetW+'mm\n';
+    dxf+='0\nTEXT\n8\nDIMENSIONS\n62\n8\n10\n'+(-8)+'\n20\n'+(r.sheetH/2)+'\n30\n0\n40\n3\n1\n'+r.sheetH+'mm\n';
+  });
+  dxf+='0\nENDSEC\n0\nEOF\n';
+  var blob=new Blob([dxf.replace(/\\n/g,'\n')],{type:'application/dxf'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nesting_layers.dxf';a.click();
+  toast('DXF with layers exported');
+}
+
+// ---------------------------------------------------------------------------
+// Barcode Export - Generate barcodes for each piece
+// Creates a printable page with Code128 barcodes for all pieces
+// Each barcode includes: piece label, dimensions, sheet number
+// ---------------------------------------------------------------------------
+function exportBarcodes(){
+  if(!results.length){toast('Run nesting first');return}
+  var win=window.open('','_blank');
+  var h='<!DOCTYPE html><html><head><title>Piece Barcodes</title>';
+  h+='<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script>';
+  h+='<style>';
+  h+='@page{margin:10mm}body{margin:0;padding:10px;font-family:Arial,sans-serif;font-size:10px}';
+  h+='*{box-sizing:border-box}';
+  h+='.barcode-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:280mm;margin:0 auto}';
+  h+='.barcode-card{border:1px solid #ddd;border-radius:4px;padding:6px;text-align:center;page-break-inside:avoid}';
+  h+='.barcode-card .label{font-size:11px;font-weight:bold;margin-bottom:4px;color:#333}';
+  h+='.barcode-card .size{font-size:9px;color:#666;margin-bottom:4px}';
+  h+='.barcode-card .info{font-size:8px;color:#999;margin-top:4px}';
+  h+='.barcode-card svg{max-width:100%}';
+  h+='@media print{body{margin:0;padding:10mm}.barcode-card{border-color:#999}}';
+  h+='</style></head><body>';
+  h+='<h1 style="text-align:center;margin-bottom:12px;font-size:16px">Piece Barcodes</h1>';
+  h+='<p style="text-align:center;color:#666;margin-bottom:16px;font-size:10px">'+new Date().toLocaleString()+' | '+results.length+' sheets</p>';
+  h+='<div class="barcode-grid">';
+  var bcIdx=0;
+  results.forEach(function(r,si){
+    r.placedPieces.forEach(function(p,pi){
+      var code=(p.label||'S'+(si+1)+'P'+(pi+1)).replace(/[^a-zA-Z0-9]/g,'').substring(0,12);
+      if(!code)code='P'+bcIdx;
+      h+='<div class="barcode-card">';
+      h+='<div class="label">'+(p.label||'Sheet '+(si+1)+' #'+(pi+1))+'</div>';
+      h+='<div class="size">'+p.origWid+' x '+p.origLen+'mm | '+p.thickness+'mm</div>';
+      h+='<div><svg class="bc-'+bcIdx+'"></svg></div>';
+      h+='<div class="info">'+p.material+' | Sheet '+(si+1)+' | X:'+Math.round(p.x)+' Y:'+Math.round(p.y)+'</div>';
+      h+='</div>';
+      bcIdx++;
+    });
+  });
+  h+='</div>';
+  h+='<script>';
+  h+='document.addEventListener("DOMContentLoaded",function(){';
+  h+='if(typeof JsBarcode!=="undefined"){';
+  bcIdx=0;
+  results.forEach(function(r,si){
+    r.placedPieces.forEach(function(p,pi){
+      var code=(p.label||'S'+(si+1)+'P'+(pi+1)).replace(/[^a-zA-Z0-9]/g,'').substring(0,12);
+      if(!code)code='P'+bcIdx;
+      h+='try{JsBarcode(".bc-'+bcIdx+'","'+code+'",{format:"CODE128",width:1.5,height:30,fontSize:10,margin:4})}catch(e){}';
+      bcIdx++;
+    });
+  });
+  h+='}});<\/script>';
+  h+='</body></html>';
+  win.document.write(h);win.document.close();
+  toast(bcIdx+' barcodes generated');
+}
+
 
 try{initDB()}catch(e){console.log('DB init skipped:',e)}
 </script>
