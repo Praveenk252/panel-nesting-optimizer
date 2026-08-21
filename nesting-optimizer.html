@@ -681,6 +681,20 @@ canvas{
   opacity:0.4;
 }
 
+
+/* Material Combobox - Custom Dropdown with Clear Button */
+.mat-combo{position:relative;display:inline-flex;align-items:center;width:140px}
+.mat-combo input{width:100%;padding:4px 24px 4px 6px;border:1px solid transparent;background:transparent;color:var(--text-primary);font-size:12px;font-family:inherit;border-radius:var(--radius-sm);transition:all 0.15s ease}
+.mat-combo input:focus{outline:none;border-color:var(--accent);background:var(--bg-input);box-shadow:0 0 0 3px var(--accent-glow)}
+.mat-combo .mat-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:18px;height:18px;border:none;background:transparent;color:var(--text-muted);cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:all 0.15s ease;opacity:0;padding:0}
+.mat-combo:hover .mat-clear,.mat-combo input:focus ~ .mat-clear{opacity:1}
+.mat-combo .mat-clear:hover{background:var(--danger-bg);color:var(--danger)}
+.mat-combo .mat-dropdown{position:absolute;top:100%;left:0;right:0;max-height:180px;overflow-y:auto;background:var(--bg-card);border:1px solid var(--border-primary);border-radius:var(--radius-sm);box-shadow:var(--shadow-lg);z-index:50;display:none;margin-top:2px}
+.mat-combo .mat-dropdown.show{display:block}
+.mat-combo .mat-dropdown div{padding:6px 10px;cursor:pointer;font-size:11px;color:var(--text-secondary);transition:background 0.1s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mat-combo .mat-dropdown div:hover{background:var(--accent-light);color:var(--text-primary)}
+.mat-combo .mat-dropdown div.active{background:var(--accent);color:#0f0f1a;font-weight:600}
+
 /* ============================================================================
    Zoom Controls - Floating Panel
    ============================================================================ */
@@ -1579,7 +1593,7 @@ function deleteStock(idx){pushUndo();stock.splice(idx,1);renderStock()}
 function ebOpts(sel){const vals=['\u2014','0.4','0.8','1.0','1.5','2.0','3FF'];return vals.map(v=>'<option value="'+v+'"'+(v===sel?' selected':'')+'>'+v+'</option>').join('')}
 // Sync the material datalist with all unique materials from pieces and stock
 
-function updateMaterialsList(){const all=[...new Set([...pieces.map(p=>p.material),...stock.map(s=>s.material)])].filter(Boolean);$('materialsList').innerHTML=all.map(m=>'<option value="'+m+'">').join('')}
+function updateMaterialsList(){/* Combobox handles its own options - this function syncs material data */}
 function updatePanelCount(){let total=0;pieces.forEach(p=>total+=(+p.qty||0));$('panelCount').textContent=total+' panels'}
 function renderAll(){renderPieces();renderStock()}
 // ---------------------------------------------------------------------------
@@ -1588,6 +1602,122 @@ function renderAll(){renderPieces();renderStock()}
 // Each cell is an editable input/select that updates the data model on change
 // ---------------------------------------------------------------------------
 // Render the pieces table with inline editing controls
+
+
+// ---------------------------------------------------------------------------
+// Material Combobox - Custom Dropdown with Clear Button
+// Replaces native <input list="datalist"> for better UX
+// ---------------------------------------------------------------------------
+function createMatCombo(idx, type, value) {
+  var id = 'mat_' + type + '_' + idx;
+  var options = getAllMaterials();
+  var html = '<div class="mat-combo" id="' + id + '_wrap">';
+  html += '<input type="text" value="' + (value || '') + '" ';
+  html += 'oninput="onMatInput(this,\'' + id + '\',\'' + type + '\',' + idx + ')" ';
+  html += 'onfocus="showMatDropdown(\'' + id + '\')" ';
+  html += 'onblur="hideMatDropdown(\'' + id + '\')" ';
+  html += 'onkeydown="onMatKeydown(event,\'' + id + '\',\'' + type + '\',' + idx + ')">';
+  html += '<button class="mat-clear" onclick="clearMat(\'' + id + '\',\'' + type + '\',' + idx + ')" title="Clear">&times;</button>';
+  html += '<div class="mat-dropdown" id="' + id + '_dd">';
+  options.forEach(function(m) {
+    var cls = m === value ? ' active' : '';
+    html += '<div class="' + cls + '" onmousedown="selectMat(\'' + id + '\',\'' + type + '\',' + idx + ',\'' + m.replace(/'/g, "\\'") + '\')">' + m + '</div>';
+  });
+  html += '</div></div>';
+  return html;
+}
+
+function getAllMaterials() {
+  var mats = new Set();
+  pieces.forEach(function(p) { if (p.material) mats.add(p.material); });
+  stock.forEach(function(s) { if (s.material) mats.add(s.material); });
+  return Array.from(mats).sort();
+}
+
+function onMatInput(el, id, type, idx) {
+  var val = el.value;
+  var dd = document.getElementById(id + '_dd');
+  if (!dd) return;
+  var options = getAllMaterials();
+  var filtered = val ? options.filter(function(m) {
+    return m.toLowerCase().indexOf(val.toLowerCase()) !== -1;
+  }) : options;
+  dd.innerHTML = '';
+  filtered.forEach(function(m) {
+    var div = document.createElement('div');
+    div.textContent = m;
+    div.onmousedown = function() { selectMat(id, type, idx, m); };
+    dd.appendChild(div);
+  });
+  dd.classList.add('show');
+}
+
+function showMatDropdown(id) {
+  var dd = document.getElementById(id + '_dd');
+  if (dd) dd.classList.add('show');
+}
+
+function hideMatDropdown(id) {
+  setTimeout(function() {
+    var dd = document.getElementById(id + '_dd');
+    if (dd) dd.classList.remove('show');
+  }, 150);
+}
+
+function selectMat(id, type, idx, value) {
+  var wrap = document.getElementById(id + '_wrap');
+  if (!wrap) return;
+  var input = wrap.querySelector('input');
+  input.value = value;
+  if (type === 'piece') {
+    pieces[idx].material = value;
+  } else {
+    stock[idx].material = value;
+  }
+  updateMaterialsList();
+  var dd = document.getElementById(id + '_dd');
+  if (dd) dd.classList.remove('show');
+}
+
+function clearMat(id, type, idx) {
+  var wrap = document.getElementById(id + '_wrap');
+  if (!wrap) return;
+  var input = wrap.querySelector('input');
+  input.value = '';
+  if (type === 'piece') {
+    pieces[idx].material = '';
+  } else {
+    stock[idx].material = '';
+  }
+  updateMaterialsList();
+  input.focus();
+}
+
+function onMatKeydown(e, id, type, idx) {
+  var dd = document.getElementById(id + '_dd');
+  if (!dd) return;
+  var items = dd.querySelectorAll('div');
+  var active = dd.querySelector('div.active');
+  var activeIdx = -1;
+  items.forEach(function(item, i) { if (item === active) activeIdx = i; });
+
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    var next = activeIdx < items.length - 1 ? activeIdx + 1 : 0;
+    items.forEach(function(item) { item.classList.remove('active'); });
+    if (items[next]) { items[next].classList.add('active'); items[next].scrollIntoView({ block: 'nearest' }); }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    var prev = activeIdx > 0 ? activeIdx - 1 : items.length - 1;
+    items.forEach(function(item) { item.classList.remove('active'); });
+    if (items[prev]) { items[prev].classList.add('active'); items[prev].scrollIntoView({ block: 'nearest' }); }
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (active) { active.onmousedown(); }
+  } else if (e.key === 'Escape') {
+    dd.classList.remove('show');
+  }
+}
 
 function renderPieces(){
   const b=$('piecesBody');b.innerHTML='';
@@ -1599,7 +1729,7 @@ function renderPieces(){
       '<td><input type="number" value="'+p.length+'" onchange="pieces['+i+'].length=+this.value" min="1"></td>'+
       '<td><input type="number" value="'+p.qty+'" onchange="pieces['+i+'].qty=+this.value" min="0" class="'+qtyClass+'"></td>'+
       '<td><input type="number" value="'+p.thickness+'" onchange="pieces['+i+'].thickness=+this.value" min="0" step="0.1"></td>'+
-      '<td><input list="materialsList" value="'+p.material+'" onchange="pieces['+i+'].material=this.value;updateMaterialsList()"></td>'+
+      '<td>'+createMatCombo(i,'piece',p.material)+'</td>'+
       '<td><select onchange="pieces['+i+'].texture=this.value">'+
         '<option value="H"'+(p.texture==='H'?' selected':'')+'>\u2501\u2501 H</option>'+
         '<option value="V"'+(p.texture==='V'?' selected':'')+'>\u2503\u2503 V</option>'+
@@ -1627,7 +1757,7 @@ function renderStock(){
       '<td><input type="number" value="'+s.length+'" onchange="stock['+i+'].length=+this.value" min="1"></td>'+
       '<td><input type="number" value="'+s.qty+'" onchange="stock['+i+'].qty=+this.value" min="0"></td>'+
       '<td><input type="number" value="'+s.thickness+'" onchange="stock['+i+'].thickness=+this.value" min="0" step="0.1"></td>'+
-      '<td><input list="materialsList" value="'+s.material+'" onchange="stock['+i+'].material=this.value;updateMaterialsList()"></td>'+
+      '<td>'+createMatCombo(i,'stock',s.material)+'</td>'+
       '<td><select onchange="stock['+i+'].texture=this.value">'+
         '<option value="H"'+(s.texture==='H'?' selected':'')+'>\u2501\u2501 H</option>'+
         '<option value="V"'+(s.texture==='V'?' selected':'')+'>\u2503\u2503 V</option>'+
