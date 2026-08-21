@@ -695,6 +695,49 @@ canvas{
 .mat-combo .mat-dropdown div:hover{background:var(--accent-light);color:var(--text-primary)}
 .mat-combo .mat-dropdown div.active{background:var(--accent);color:#0f0f1a;font-weight:600}
 
+
+/* Light Theme Override */
+[data-theme="light"] {
+  --bg-primary:#f5f5f7;
+  --bg-secondary:#ffffff;
+  --bg-tertiary:#e8e8ed;
+  --bg-card:#ffffff;
+  --bg-card-hover:#f0f0f5;
+  --bg-input:#f5f5f7;
+  --border-primary:#d1d1d6;
+  --border-secondary:#c7c7cc;
+  --text-primary:#1d1d1f;
+  --text-secondary:#6e6e73;
+  --text-muted:#aeaeb2;
+  --surface:#ffffff;
+  --surface-elevated:#f5f5f7;
+  --accent:#16a34a;
+  --accent-hover:#15803d;
+  --accent-light:rgba(22,163,74,0.1);
+  --accent-glow:rgba(22,163,74,0.15);
+  --danger:#dc2626;
+  --danger-bg:rgba(220,38,38,0.1);
+  --shadow-sm:0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md:0 4px 6px rgba(0,0,0,0.07);
+  --shadow-lg:0 10px 15px rgba(0,0,0,0.1);
+}
+[data-theme="light"] .toast{
+  background:#1d1d1f;
+  color:#fff;
+  border-color:#333;
+}
+[data-theme="light"] .ctx-menu{
+  background:#fff;
+  border-color:#d1d1d6;
+}
+[data-theme="light"] .ctx-menu div:hover{
+  background:#f0f0f5;
+}
+[data-theme="light"] canvas{
+  background:#fff;
+  border-color:#d1d1d6;
+}
+
 /* ============================================================================
    Zoom Controls - Floating Panel
    ============================================================================ */
@@ -1006,6 +1049,7 @@ canvas{
 <body>
 <div class="header">
   <span class="logo">Panel Nesting</span>
+  <button class="btn" onclick="toggleTheme()" id="themeToggle" title="Toggle Theme">&#9790;</button>
   <button class="btn" onclick="openSettings()" title="Settings (Ctrl+,)">&#9881;</button>
   <div class="sep"></div>
   <button class="btn btn-green" onclick="runNesting()" title="Start Nesting (Ctrl+Enter)">&#9654; Nest</button>
@@ -1062,7 +1106,7 @@ canvas{
           <thead><tr>
             <th>#</th><th>Width</th><th>Height</th><th>Qty</th><th>Thickness</th>
             <th>Material</th><th>Texture</th><th>Label</th>
-            <th>Price</th><th>T</th><th>L</th><th>B</th><th>R</th>
+            <th>Cost/m²</th><th>T</th><th>L</th><th>B</th><th>R</th>
             <th>PF</th><th>PB</th><th>ET</th><th>ER</th><th>EB</th><th>EL</th>
             <th>Priority</th><th></th>
           </tr></thead>
@@ -1078,6 +1122,9 @@ canvas{
       <label><input type="checkbox" id="optWasteSize"> Waste</label>
       <label><input type="checkbox" id="optLabel" checked> Label</label>
       <label><input type="checkbox" id="optCutIndex"> Index</label>
+      <label><input type="checkbox" id="optGuillotine"> Guillotine</label>
+      <label><input type="checkbox" id="optCutOrder"> Cut Order</label>
+      <select id="nestSpeed" style="padding:2px 4px;font-size:10px;border:1px solid var(--border-primary);background:var(--bg-tertiary);color:var(--text-primary);border-radius:4px" title="Nesting Speed"><option value="3">Fast</option><option value="5" selected>Normal</option><option value="1">Optimal</option></select>
     </div>
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="nestCanvas"></canvas>
@@ -1096,6 +1143,7 @@ canvas{
       <div class="st"><b>Sheets:</b> <span id="statSheets">0</span></div>
       <div class="st"><b>Waste:</b> <span id="statWaste">0 mm²</span></div>
       <div class="st"><b>Blade:</b> <span id="statBlade">0 mm</span></div>
+      <div class="st"><b>Cost:</b> <span id="statCost">$0.00</span></div>
     </div>
     <div class="unplaced-section" id="unplacedSection" style="display:none">
       <div class="unplaced-header"><b>Unplaced Pieces</b> <span id="unplacedCount">(0)</span> <button class="btn" onclick="copyUnplaced()" style="margin-left:auto;padding:2px 8px;font-size:11px">Copy</button></div>
@@ -1316,7 +1364,25 @@ function $(id){return document.getElementById(id)}
 function loadSettings(){try{const s=JSON.parse(localStorage.getItem('nestSettings'));if(s)Object.assign(settings,s)}catch(e){}}
 // Populate settings modal with current values and show it
 
-function openSettings(){loadSettings();$('setKerf').value=settings.kerf;$('setStep').value=settings.step;$('setSheetW').value=settings.sheetW;$('setSheetL').value=settings.sheetL;$('setSheetThick').value=settings.sheetThick;$('setMaterial').value=settings.material;$('setTrimT').value=settings.trimT;$('setTrimL').value=settings.trimL;$('setTrimB').value=settings.trimB;$('setTrimR').value=settings.trimR;$('setEbAllowance').value=settings.ebAllowance;$('setEbThick').value=settings.ebThick;$('setFrontLamMat').value=settings.frontLamMat;$('setBackLamMat').value=settings.backLamMat;$('setFrontLamThick').value=settings.frontLamThick;$('setBackLamThick').value=settings.backLamThick;$('settingsModal').classList.add('show')}
+function openSettings(){
+// ---------------------------------------------------------------------------
+// Theme Toggle - Switch between Dark and Light themes
+// ---------------------------------------------------------------------------
+let currentTheme = localStorage.getItem('nestTheme') || 'dark';
+function toggleTheme() {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  localStorage.setItem('nestTheme', currentTheme);
+  $('themeToggle').innerHTML = currentTheme === 'dark' ? '&#9790;' : '&#9728;';
+  toast('Theme: ' + currentTheme);
+}
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  if ($('themeToggle')) $('themeToggle').innerHTML = currentTheme === 'dark' ? '&#9790;' : '&#9728;';
+}
+
+applyTheme();
+loadSettings();$('setKerf').value=settings.kerf;$('setStep').value=settings.step;$('setSheetW').value=settings.sheetW;$('setSheetL').value=settings.sheetL;$('setSheetThick').value=settings.sheetThick;$('setMaterial').value=settings.material;$('setTrimT').value=settings.trimT;$('setTrimL').value=settings.trimL;$('setTrimB').value=settings.trimB;$('setTrimR').value=settings.trimR;$('setEbAllowance').value=settings.ebAllowance;$('setEbThick').value=settings.ebThick;$('setFrontLamMat').value=settings.frontLamMat;$('setBackLamMat').value=settings.backLamMat;$('setFrontLamThick').value=settings.frontLamThick;$('setBackLamThick').value=settings.backLamThick;$('settingsModal').classList.add('show')}
 function closeSettings(){$('settingsModal').classList.remove('show')}
 // Read all settings from the modal inputs, save to localStorage, and apply
 // Includes: kerf, step, sheet dimensions, trim, EB allowance, laminate config
@@ -1764,7 +1830,7 @@ function renderStock(){
         '<option value="F"'+(s.texture==='F'?' selected':'')+'>+++ F</option>'+
       '</select></td>'+
       '<td><input value="'+s.label+'" onchange="stock['+i+'].label=this.value"></td>'+
-      '<td><input type="number" value="'+s.price+'" onchange="stock['+i+'].price=this.value" min="0" step="0.01"></td>'+
+      '<td><input type="number" value="'+s.price+'" onchange="stock['+i+'].price=this.value" min="0" step="0.01" style="width:60px"></td>'+
       '<td><input type="number" value="'+s.trimT+'" onchange="stock['+i+'].trimT=+this.value" min="0"></td>'+
       '<td><input type="number" value="'+s.trimL+'" onchange="stock['+i+'].trimL=+this.value" min="0"></td>'+
       '<td><input type="number" value="'+s.trimB+'" onchange="stock['+i+'].trimB=+this.value" min="0"></td>'+
@@ -1888,8 +1954,24 @@ function stopNesting(){nestRunning=false;unplacedItems=[];renderUnplaced();hideS
 // 7. Material and thickness must match between piece and stock
 // 8. Trim and EB allowance reduce the usable area on each stock
 
+
+// ---------------------------------------------------------------------------
+// Cut Path Optimization - Minimize blade travel distance
+// Sorts pieces for optimal cutting order (top-left to bottom-right scan)
+// ---------------------------------------------------------------------------
+function optimizeCutPath(pieces) {
+  if (!pieces || pieces.length <= 1) return pieces;
+  var sorted = pieces.slice().sort(function(a, b) {
+    var ay = Math.round(a.y / 10) * 10;
+    var by = Math.round(b.y / 10) * 10;
+    if (ay !== by) return ay - by;
+    return a.x - b.x;
+  });
+  return sorted;
+}
+
 function doNest(){
-  const kerf=settings.kerf;const step=Math.max(1,settings.step);
+  const kerf=settings.kerf;const step=Math.max(1,+$('nestSpeed').value||settings.step);
   let items=[];
   pieces.forEach(p=>{
     if(!p.length||!p.width||!p.qty)return;
@@ -1989,6 +2071,7 @@ function doNest(){
   $('statUnplaced').textContent=totalCount-placedCount;$('statSheets').textContent=results.length;
   $('statWaste').textContent=totalWaste.toLocaleString()+' mm\u00b2';
   $('statBlade').textContent=Math.round(totalBladeLen).toLocaleString()+' mm';
+  $('statCost').textContent='$'+totalCost.toFixed(2);
   activeSheet=0;renderSheetTabs();drawSheet();
   unplacedItems=items.filter(p=>!p.placed);
   renderUnplaced();
@@ -2092,7 +2175,743 @@ function drawSheet(){
     if(r.trimL)ctx.fillRect(ox,oy,r.trimL*scale,r.sheetH*scale);
     if(r.trimR)ctx.fillRect(ox+(r.sheetW-r.trimR)*scale,oy,r.trimR*scale,r.sheetH*scale);
   }
-  const showSize=$('optSize').checked;const showLabel=$('optLabel').checked;const showCutIdx=$('optCutIndex').checked;
+  const showSize=$('optSize').checked;const showLabel=$('optLabel').checked;const showCutIdx=$('optCutIndex').checked;const showGuillotine=$('optGuillotine').checked;
+  var optimizedPieces=optimizeCutPath(r.placedPieces);
+  optimizedPieces.forEach((p,idx)=>{
+    const px=ox+p.x*scale;const py=oy+p.y*scale;const pw=p.pw*scale;const ph=p.ph*scale;
+    ctx.fillStyle=p.color||'#4a90d9';ctx.globalAlpha=0.35;ctx.fillRect(px,py,pw,ph);ctx.globalAlpha=1;
+    ctx.strokeStyle=p.color||'#4a90d9';ctx.lineWidth=1.5;ctx.strokeRect(px,py,pw,ph);
+    ctx.strokeStyle=p.color||'#4a90d9';ctx.globalAlpha=0.3;ctx.lineWidth=0.5;
+    if(p.texture==='H'){
+      for(let ly=8;ly<ph;ly+=8){ctx.beginPath();ctx.moveTo(px,py+ly);ctx.lineTo(px+pw,py+ly);ctx.stroke()}
+      ctx.globalAlpha=0.5;ctx.lineWidth=1;
+      const ay=py+ph/2;const ax=px+pw/2;
+      ctx.beginPath();ctx.moveTo(ax,ay-6);ctx.lineTo(ax,ay+6);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(ax-3,ay+3);ctx.lineTo(ax,ay+6);ctx.lineTo(ax+3,ay+3);ctx.stroke();
+    }else if(p.texture==='V'&&!p.rot){
+      for(let lx=8;lx<pw;lx+=8){ctx.beginPath();ctx.moveTo(px+lx,py);ctx.lineTo(px+lx,py+ph);ctx.stroke()}
+      ctx.globalAlpha=0.5;ctx.lineWidth=1;
+      const ay=py+ph/2;const ax=px+pw/2;
+      ctx.beginPath();ctx.moveTo(ax-6,ay);ctx.lineTo(ax+6,ay);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(ax+3,ay-3);ctx.lineTo(ax+6,ay);ctx.lineTo(ax+3,ay+3);ctx.stroke();
+    }else{
+      for(let lx=8;lx<pw;lx+=8){ctx.beginPath();ctx.moveTo(px+lx,py);ctx.lineTo(px+lx,py+ph);ctx.stroke()}
+    }
+    ctx.globalAlpha=1;ctx.fillStyle='#000';
+    const fontSize=Math.max(8,Math.min(12,pw/8));ctx.font=fontSize+'px Segoe UI';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    const lines=[];
+    if(showLabel&&p.label)lines.push(p.label);
+    if(showSize)lines.push(Math.round(p.origWid)+'\u00d7'+Math.round(p.origLen));
+    if(p.rot)lines.push('\u21bb');
+    if(showCutIdx)lines.push(''+(idx+1));
+    const lineH=fontSize+2;const startY=py+ph/2-(lines.length*lineH)/2;
+    lines.forEach((ln,li)=>{ctx.fillText(ln,px+pw/2,startY+li*lineH+lineH/2)});
+  });
+  if($('optWasteSize').checked&&r.placedPieces.length>0){
+    const grid=10;const uw=r.usableW,uh=r.usableH;
+    const occupied=Array.from({length:Math.ceil(uh/grid)},()=>Array(Math.ceil(uw/grid)).fill(false));
+    r.placedPieces.forEach(p=>{
+      const x0=Math.floor(p.x/grid),y0=Math.floor(p.y/grid);
+      const x1=Math.ceil((p.x+p.pw)/grid),y1=Math.ceil((p.y+p.ph)/grid);
+      for(let gy=y0;gy<y1&&gy<occupied.length;gy++)for(let gx=x0;gx<x1&&gx<occupied[0].length;gx++)occupied[gy][gx]=true;
+    });
+    ctx.fillStyle='rgba(220,38,38,0.12)';
+    for(let gy=0;gy<occupied.length;gy++)for(let gx=0;gx<occupied[0].length;gx++){
+      if(!occupied[gy][gx])ctx.fillRect(ox+gx*grid*scale,oy+gy*grid*scale,grid*scale,grid*scale);
+    }
+  }
+  var showCutOrder=$('optCutOrder').checked;
+  if(showCutOrder){r.placedPieces.forEach(function(p,idx){var px=ox+p.x*scale;var py=oy+p.y*scale;ctx.fillStyle='#a3e635';ctx.beginPath();ctx.arc(px+8,py+8,8*scale,0,Math.PI*2);ctx.fill();ctx.fillStyle='#0f0f1a';ctx.font='bold '+Math.max(8,10*scale)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(''+(idx+1),px+8,py+8)})}
+  if(showGuillotine&&r.placedPieces.length>1){ctx.setLineDash([4,4]);ctx.strokeStyle='#ff6b6b';ctx.lineWidth=1;r.placedPieces.forEach(function(p){var px=ox+p.x*scale;var py=oy+p.y*scale;var pw=p.pw*scale;var ph=p.ph*scale;ctx.beginPath();ctx.moveTo(px,oy);ctx.lineTo(px,oy+r.sheetH*scale);ctx.stroke();ctx.beginPath();ctx.moveTo(px+pw,oy);ctx.lineTo(px+pw,oy+r.sheetH*scale);ctx.stroke();ctx.beginPath();ctx.moveTo(ox,py);ctx.lineTo(ox+r.sheetW*scale,py);ctx.stroke();ctx.beginPath();ctx.moveTo(ox,py+ph);ctx.lineTo(ox+r.sheetW*scale,py+ph);ctx.stroke()});ctx.setLineDash([])}
+  ctx.strokeStyle='#0066cc';ctx.lineWidth=2;ctx.strokeRect(ox,oy,r.sheetW*scale,r.sheetH*scale);
+  ctx.fillStyle='#333';ctx.font='11px Segoe UI';ctx.textAlign='center';ctx.textBaseline='top';
+  ctx.fillText(Math.round(r.sheetW)+' mm',ox+r.sheetW*scale/2,oy-18);
+  ctx.save();ctx.translate(ox-18,oy+r.sheetH*scale/2);ctx.rotate(-Math.PI/2);
+  ctx.fillText(Math.round(r.sheetH)+' mm',0,0);ctx.restore();
+  const util=r.usableW*r.usableH>0?((r.placedPieces.reduce((s,p)=>s+p.pw*p.ph,0)/(r.usableW*r.usableH))*100).toFixed(1):'0.0';
+  const usedArea=r.placedPieces.reduce((s,p)=>s+p.pw*p.ph,0);
+  const wasteArea=(r.usableW*r.usableH)-usedArea;
+  ctx.textAlign='left';ctx.font='11px Segoe UI';ctx.fillStyle='#555';
+  const info='Material = '+r.material+' | Size = '+r.sheetW+'\u00d7'+r.sheetH+' | Usable = '+r.usableW+'\u00d7'+r.usableH+' | Util = '+util+'% | Pieces = '+r.placedPieces.length+' | Waste = '+Math.round(wasteArea)+' mm\u00b2 | Zoom = '+Math.round(zoomScale*100)+'%';
+  ctx.fillText(info,ox,oy+r.sheetH*scale+12);
+  $('sheetInfo').textContent=info;
+  $('zoomPct').textContent=Math.round(zoomScale*100)+'%';
+}
+// ---------------------------------------------------------------------------
+// Export Functions
+// ---------------------------------------------------------------------------
+// Export nesting results as DXF file (AutoCAD format)
+// Generates LINE entities for sheet outline and each piece boundary
+
+function exportDXF(){
+  if(!results.length){toast('Run nesting first');return}
+  let dxf='0\nSECTION\n2\nENTITIES\n';
+  results.forEach((r,si)=>{
+    dxf+='0\nLINE\n8\nSheet'+(si+1)+'\n10\n0\n20\n0\n30\n0\n11\n'+r.sheetW+'\n21\n0\n31\n0\n';
+    dxf+='0\nLINE\n8\nSheet'+(si+1)+'\n10\n'+r.sheetW+'\n20\n0\n30\n0\n11\n'+r.sheetW+'\n21\n'+r.sheetH+'\n31\n0\n';
+    dxf+='0\nLINE\n8\nSheet'+(si+1)+'\n10\n'+r.sheetW+'\n20\n'+r.sheetH+'\n30\n0\n11\n0\n21\n'+r.sheetH+'\n31\n0\n';
+    dxf+='0\nLINE\n8\nSheet'+(si+1)+'\n10\n0\n20\n'+r.sheetH+'\n30\n0\n11\n0\n21\n0\n31\n0\n';
+    r.placedPieces.forEach(p=>{
+      dxf+='0\nLINE\n8\nPiece\n10\n'+p.x+'\n20\n'+p.y+'\n30\n0\n11\n'+(p.x+p.pw)+'\n21\n'+p.y+'\n31\n0\n';
+      dxf+='0\nLINE\n8\nPiece\n10\n'+(p.x+p.pw)+'\n20\n'+p.y+'\n30\n0\n11\n'+(p.x+p.pw)+'\n21\n'+(p.y+p.ph)+'\n31\n0\n';
+      dxf+='0\nLINE\n8\nPiece\n10\n'+(p.x+p.pw)+'\n20\n'+(p.y+p.ph)+'\n30\n0\n11\n'+p.x+'\n21\n'+(p.y+p.ph)+'\n31\n0\n';
+      dxf+='0\nLINE\n8\nPiece\n10\n'+p.x+'\n20\n'+(p.y+p.ph)+'\n30\n0\n11\n'+p.x+'\n21\n'+p.y+'\n31\n0\n';
+    });
+  });
+  dxf+='0\nENDSEC\n0\nEOF\n';
+  const blob=new Blob([dxf],{type:'application/dxf'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nesting_result.dxf';a.click();
+  toast('DXF exported');
+}
+// Export nesting results as printable PDF (opens in new window)
+// Includes: sheet diagrams, piece tables, utilization stats
+// Automatically triggers print dialog after rendering
+
+function exportPDF(){
+  if(!results.length){toast('Run nesting first');return}
+  const win=window.open('','_blank');
+  let html='<!DOCTYPE html><html><head><title>Nesting Result</title><style>';
+  html+='@page{size:landscape;margin:10mm}';
+  html+='body{font-family:Arial,sans-serif;margin:0;padding:10px;font-size:10px}';
+  html+='h1{font-size:16px;margin:0 0 8px;color:#333}';
+  html+='h2{font-size:13px;margin:12px 0 6px;color:#0066cc}';
+  html+='.info{margin:4px 0;color:#555;font-size:10px}';
+  html+='table{border-collapse:collapse;width:100%;margin:6px 0 14px;font-size:9px}';
+  html+='th{background:#e8e8e8;border:1px solid #ccc;padding:3px 5px;text-align:left;font-size:9px}';
+  html+='td{border:1px solid #ddd;padding:2px 5px}';
+  html+='canvas{display:block;margin:8px 0;border:1px solid #ccc}';
+  html+='.stats{display:flex;gap:16px;margin:8px 0;font-size:10px}';
+  html+='.stats span{font-weight:bold;color:#0066cc}';
+  html+='</style></head><body>';
+  html+='<h1>Panel Nesting Result</h1>';
+  const now=new Date();
+  html+='<div class="info">Generated: '+now.toLocaleString()+' | Blade: '+settings.kerf+'mm | Step: '+settings.step+'mm</div>';
+  html+='<div class="stats">';
+  let tA=0,uA=0,pN=0;
+  results.forEach(r=>{tA+=r.sheetW*r.sheetH;r.placedPieces.forEach(p=>{uA+=p.pw*p.ph;pN++})});
+  html+='Yield: <span>'+(tA>0?((uA/tA)*100).toFixed(1)+'%':'0%')+'</span> | ';
+  html+='Placed: <span>'+pN+'</span> | ';
+  html+='Unplaced: <span>'+(pieces.reduce((s,p)=>s+(+p.qty||0),0)-pN)+'</span> | ';
+  html+='Sheets: <span>'+results.length+'</span>';
+  html+='</div>';
+  results.forEach((r,si)=>{
+    html+='<h2>Sheet '+(si+1)+': '+r.sheetW+' x '+r.sheetH+' mm — '+r.material+(r.label?' ['+r.label+']':'')+'</h2>';
+    html+='<table><thead><tr><th>#</th><th>Label</th><th>Width</th><th>Height</th><th>Thickness</th><th>X</th><th>Y</th><th>Texture</th><th>Rotated</th></tr></thead><tbody>';
+    r.placedPieces.forEach((p,pi)=>{
+      html+='<tr><td>'+(pi+1)+'</td><td>'+p.label+'</td><td>'+p.origWid+'</td><td>'+p.origLen+'</td><td>'+(p.thickness||'')+'</td><td>'+Math.round(p.x)+'</td><td>'+Math.round(p.y)+'</td><td>'+p.texture+'</td><td>'+(p.rot?'Yes':'No')+'</td></tr>';
+    });
+    html+='</tbody></table>';
+    html+='<div class="info">Utilization: '+((r.placedPieces.reduce((s,p)=>s+p.pw*p.ph,0)/(r.sheetW*r.sheetH))*100).toFixed(1)+'% | Material: '+r.material+'</div>';
+    html+='<canvas id="c'+si+'" width="'+Math.min(r.sheetW,900)+'" height="'+Math.min(r.sheetH,500)+'"></canvas>';
+  });
+  html+='</body></html>';
+  win.document.write(html);
+  win.document.close();
+  win.onload=function(){
+    results.forEach((r,si)=>{
+      const canvas=win.document.getElementById('c'+si);
+      if(!canvas)return;
+      const ctx=canvas.getContext('2d');
+      const sc=Math.min(880/r.sheetW,480/r.sheetH);
+      canvas.width=Math.ceil(r.sheetW*sc)+2;canvas.height=Math.ceil(r.sheetH*sc)+2;
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.strokeStyle='#0066cc';ctx.lineWidth=2;ctx.strokeRect(1,1,r.sheetW*sc,r.sheetH*sc);
+      ctx.strokeStyle='#e0e0e0';ctx.lineWidth=0.5;
+      for(let gx=100;gx<r.sheetW;gx+=100){ctx.beginPath();ctx.moveTo(1+gx*sc,1);ctx.lineTo(1+gx*sc,1+r.sheetH*sc);ctx.stroke()}
+      for(let gy=100;gy<r.sheetH;gy+=100){ctx.beginPath();ctx.moveTo(1,1+gy*sc);ctx.lineTo(1+r.sheetW*sc,1+gy*sc);ctx.stroke()}
+      r.placedPieces.forEach(p=>{
+        const px=1+p.x*sc,py=1+p.y*sc,pw=p.pw*sc,ph=p.ph*sc;
+        ctx.fillStyle='rgba(74,144,217,0.25)';ctx.fillRect(px,py,pw,ph);
+        ctx.strokeStyle='#4a90d9';ctx.lineWidth=1.5;ctx.strokeRect(px,py,pw,ph);
+        ctx.strokeStyle='rgba(74,144,217,0.3)';ctx.lineWidth=0.5;
+        for(let lx=6;lx<pw;lx+=6){ctx.beginPath();ctx.moveTo(px+lx,py);ctx.lineTo(px+lx,py+ph);ctx.stroke()}
+        ctx.fillStyle='#000';ctx.font='bold 8px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+        if(ph>10&&pw>16){ctx.fillText(p.label,px+pw/2,py+ph/2-5);ctx.font='7px Arial';ctx.fillText(p.origWid+'x'+p.origLen,px+pw/2,py+ph/2+5)}
+        else if(pw>10){ctx.fillText(p.origWid+'x'+p.origLen,px+pw/2,py+ph/2)}
+      });
+    });
+    setTimeout(()=>{win.print()},300);
+  };
+  toast('PDF ready — print dialog opened');
+}
+// Export Edge Banding Report (PDF format in new window)
+// Shows: per-piece EB details, total EB length by type, unassigned amounts
+// Includes button to export to Excel (.xlsx) format
+
+function exportEBReport(){
+  if(!pieces.length){toast('No pieces to report');return}
+  const win=window.open('','_blank');
+  let html='<!DOCTYPE html><html><head><title>Edge Banding Report</title><style>';
+  html+='@page{size:portrait;margin:10mm}body{font-family:Arial,sans-serif;margin:0;padding:10px;font-size:10px}';
+  html+='h1{font-size:16px;margin:0 0 8px;color:#333}h2{font-size:13px;margin:12px 0 6px;color:#0066cc}';
+  html+='.info{margin:4px 0;color:#555;font-size:10px}';
+  html+='table{border-collapse:collapse;width:100%;margin:6px 0 14px;font-size:9px}';
+  html+='th{background:#e8e8e8;border:1px solid #ccc;padding:3px 5px;text-align:left;font-size:9px}';
+  html+='td{border:1px solid #ddd;padding:2px 5px}';
+  html+='</style></head><body>';
+  html+='<h1>Edge Banding Report</h1>';
+  html+='<div style="margin:8px 0"><button onclick="window.opener.exportEBExcel()" style="padding:6px 12px;font-size:12px;cursor:pointer">&darr; Export to Excel</button></div>';
+  html+='<div class="info">Generated: '+new Date().toLocaleString()+' | EB Allowance: '+settings.ebAllowance+'mm | EB Thickness: '+settings.ebThick+'mm</div>';
+  html+='<table><thead><tr><th>#</th><th>Label</th><th>Width</th><th>Height</th><th>Thickness</th><th>Material</th><th>EB Top</th><th>EB Right</th><th>EB Bottom</th><th>EB Left</th><th>Qty</th><th>Total EB Length (mm)</th></tr></thead><tbody>';
+  let grandTotal=0,pieceTotal=0;const ebTotals={};let unassignedTotal=0;const dash='—';
+  const eb=v=>(v&&v!==dash&&v!=='0'&&v!=='')?v:'Unassigned';
+  pieces.forEach((p,i)=>{
+    let len=(+p.width||0)*2+(+p.length||0)*2;
+    const qty=+p.qty||0;
+    const total=len*qty;
+    grandTotal+=total;pieceTotal+=qty;
+    [['T',p.ebT,+p.width],['R',p.ebR,+p.length],['B',p.ebB,+p.width],['L',p.ebL,+p.length]].forEach(([_,val,edge])=>{
+      if(val&&val!==dash&&val!=='0'&&val!=='')ebTotals[val]=(ebTotals[val]||0)+edge*qty;
+      else unassignedTotal+=edge*qty;
+    });
+    html+='<tr><td>'+(i+1)+'</td><td>'+p.label+'</td><td>'+p.width+'</td><td>'+p.length+'</td><td>'+(p.thickness||'')+'</td><td>'+p.material+'</td><td>'+eb(p.ebT)+'</td><td>'+eb(p.ebR)+'</td><td>'+eb(p.ebB)+'</td><td>'+eb(p.ebL)+'</td><td>'+qty+'</td><td>'+total+'</td></tr>';
+  });
+  html+='</tbody></table>';
+  html+='<div class="info">Total pieces: '+pieceTotal+' | Total EB Length: '+grandTotal+' mm ('+(grandTotal/1000).toFixed(2)+' m)</div>';
+  html+='<h2>Edge Banding Usage by Type</h2>';
+  html+='<table><thead><tr><th>Edge Band (mm)</th><th>Total Length (mm)</th><th>Total Length (m)</th></tr></thead><tbody>';
+  Object.keys(ebTotals).forEach(k=>{html+='<tr><td>'+k+'</td><td>'+ebTotals[k]+'</td><td>'+(ebTotals[k]/1000).toFixed(2)+'</td></tr>';});
+  html+='<tr><td>Unassigned</td><td>'+unassignedTotal+'</td><td>'+(unassignedTotal/1000).toFixed(2)+'</td></tr>';
+  html+='</tbody></table>';
+  html+='</body></html>';
+  win.document.write(html);win.document.close()
+}
+// Export Edge Banding Report as XLSX (Excel) file using SheetJS library
+// Falls back to HTML table format if XLSX library is unavailable
+
+function exportEBExcel(){
+  if(!pieces.length){toast('No pieces to export');return}
+  const dash='—';
+  const eb=v=>(v&&v!==dash&&v!=='0'&&v!=='')?v:'Unassigned';
+  let grandTotal=0,pieceTotal=0;const ebTotals={};let unassignedTotal=0;
+  const reportRows=[['#','Label','Width','Height','Thickness','Material','EB Top','EB Right','EB Bottom','EB Left','Qty','Total EB Length (mm)']];
+  pieces.forEach((p,i)=>{
+    let len=(+p.width||0)*2+(+p.length||0)*2;
+    const qty=+p.qty||0;const total=len*qty;
+    grandTotal+=total;pieceTotal+=qty;
+    [['T',p.ebT,+p.width],['R',p.ebR,+p.length],['B',p.ebB,+p.width],['L',p.ebL,+p.length]].forEach(([_,val,edge])=>{
+      if(val&&val!==dash&&val!=='0'&&val!=='')ebTotals[val]=(ebTotals[val]||0)+edge*qty;
+      else unassignedTotal+=edge*qty;
+    });
+    reportRows.push([i+1,p.label||'',p.width||'',p.length||'',p.thickness||'',p.material||'',eb(p.ebT),eb(p.ebR),eb(p.ebB),eb(p.ebL),qty,total]);
+  });
+  reportRows.push(['','','','','','','','','','','Total:',grandTotal]);
+  const usageRows=[['Edge Band (mm)','Total Length (mm)','Total Length (m)']];
+  Object.keys(ebTotals).forEach(k=>{usageRows.push([k,ebTotals[k],(ebTotals[k]/1000).toFixed(2)]);});
+  usageRows.push(['Unassigned',unassignedTotal,(unassignedTotal/1000).toFixed(2)]);
+  const fname='Edge_Banding_Report_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  if(typeof XLSX==='undefined'){
+    let html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>';
+    html+='body{font-family:Arial,sans-serif}table{border-collapse:collapse;font-size:11px}th{background:#0066cc;color:#fff;border:1px solid #999;padding:4px 6px}td{border:1px solid #ccc;padding:3px 6px}</style></head><body>';
+    html+='<h2>Edge Banding Report</h2><table>'+reportRows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>';
+    html+='<h3>Edge Banding Usage by Type</h3><table>'+usageRows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></body></html>';
+    const blob=new Blob(['﻿'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click();a.remove();toast('EB report exported (XLSX library unavailable)');return;
+  }
+  const wb=XLSX.utils.book_new();
+  const ws1=XLSX.utils.aoa_to_sheet(reportRows);
+  ws1['!cols']=[{wch:4},{wch:14},{wch:8},{wch:8},{wch:9},{wch:16},{wch:8},{wch:8},{wch:9},{wch:8},{wch:5},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws1,'EB Report');
+  const ws2=XLSX.utils.aoa_to_sheet(usageRows);
+  ws2['!cols']=[{wch:16},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Usage by Type');
+  XLSX.writeFile(wb,fname);toast('EB report exported to XLSX')
+}
+// ---------------------------------------------------------------------------
+// Event Listeners - Resize, Checkbox Changes, Initialization
+// ---------------------------------------------------------------------------
+// Redraw canvas when window is resized
+
+window.addEventListener('resize',()=>{if(results.length)drawSheet()});
+$('optSize').addEventListener('change',()=>{if(results.length)drawSheet()});
+$('optLabel').addEventListener('change',()=>{if(results.length)drawSheet()});
+$('optCutIndex').addEventListener('change',()=>{if(results.length)drawSheet()});
+$('optWasteSize').addEventListener('change',()=>{if(results.length)drawSheet()});
+// Initialize: load settings, create default rows, render everything
+
+loadSettings();for(let i=0;i<6;i++)addPiece();addStock();renderAll();drawSheet();
+// IndexedDB
+// ---------------------------------------------------------------------------
+// IndexedDB Session Management
+// Stores sessions in browser's IndexedDB for persistence
+// Auto-loads the last session on page load
+// Session data includes: pieces, stock, settings, results, activeSheet
+// ---------------------------------------------------------------------------
+
+let db=null;const DB_NAME='NestingOptimizerDB';const DB_VERSION=1;
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains('sessions'))d.createObjectStore('sessions',{keyPath:'id',autoIncrement:true});if(!d.objectStoreNames.contains('settings'))d.createObjectStore('settings',{keyPath:'id'})};req.onsuccess=e=>{db=e.target.result;resolve(db)};req.onerror=e=>reject(e)})}
+async function initDB(){try{await openDB();loadLastSession()}catch(e){console.log('IndexedDB not available')}}
+let currentSessionId=null;
+function getState(){return{pieces:JSON.parse(JSON.stringify(pieces)),stock:JSON.parse(JSON.stringify(stock)),settings:JSON.parse(JSON.stringify(settings)),results:JSON.parse(JSON.stringify(results)),activeSheet,unplacedItems:JSON.parse(JSON.stringify(unplacedItems)),name:'',date:new Date().toISOString()}}
+function setState(s){pieces=s.pieces||[];stock=s.stock||[];settings=s.settings||settings;results=s.results||[];activeSheet=s.activeSheet||0;unplacedItems=s.unplacedItems||[];currentSessionId=s.id||null;renderAll();if(results.length)drawSheet()}
+// Save current state to IndexedDB
+// If session exists, updates it; otherwise prompts for name and creates new
+
+async function saveSession(name){
+  if(!db)try{await openDB()}catch(e){toast('DB not available');return}
+  const state=getState();
+  if(currentSessionId){
+    state.id=currentSessionId;state.name=name||'Session';state.date=new Date().toISOString();
+    return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readwrite');tx.objectStore('sessions').put(state).onsuccess=()=>{toast('Updated: '+state.name);resolve()};tx.onerror=e=>reject(e)})
+  }else{
+    state.name=name||prompt('Session name:','Session '+new Date().toLocaleDateString())||'Unnamed';
+    return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readwrite');tx.objectStore('sessions').add(state).onsuccess=e=>{currentSessionId=e.target.result;toast('Saved: '+state.name);resolve()};tx.onerror=e=>reject(e)})
+  }
+}
+// Load a session from IndexedDB by ID and restore application state
+
+async function loadSession(id){
+  if(!db)return;
+  return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readonly');tx.objectStore('sessions').get(id).onsuccess=e=>{if(e.target.result){currentSessionId=e.target.result.id;setState(e.target.result);toast('Loaded: '+e.target.result.name)}resolve()};tx.onerror=e=>reject(e)})
+}
+// Delete a session from IndexedDB
+
+async function deleteSession(id){
+  if(!db)return;
+  return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readwrite');tx.objectStore('sessions').delete(id).onsuccess=()=>{toast('Deleted');resolve()};tx.onerror=e=>reject(e)})
+}
+// Auto-load the most recent session (sorted by date descending)
+
+async function loadLastSession(){
+  if(!db)return;
+  return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readonly');const req=tx.objectStore('sessions').openCursor(null,'prev');req.onsuccess=e=>{const cursor=e.target.result;if(cursor){currentSessionId=cursor.value.id;setState(cursor.value);toast('Auto-loaded: '+cursor.value.name)}resolve()};tx.onerror=e=>reject(e)})
+}
+async function getSessionList(){
+  if(!db)return[];
+  return new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readonly');const req=tx.objectStore('sessions').getAll();req.onsuccess=e=>resolve(e.target.result||[]);tx.onerror=e=>resolve([])})
+}
+function openSessionModal(){getSessionList().then(list=>{const el=$('sessionList');if(!list.length){el.innerHTML='<p style="color:#888;font-size:12px">No saved sessions</p>'}else{el.innerHTML=list.map(s=>'<div style="display:flex;align-items:center;gap:8px;padding:6px;border-bottom:1px solid #eee"><div style="flex:1"><b>'+s.name+'</b><br><span style="font-size:10px;color:#888">'+new Date(s.date).toLocaleString()+' | '+s.pieces.length+' pieces | '+s.stock.length+' stock</span></div><button class="btn btn-accent" onclick="loadSession('+s.id+');closeSessionModal()">Load</button><button class="btn btn-red" onclick="if(confirm(\'Delete?\'))deleteSession('+s.id+').then(()=>openSessionModal())">Del</button></div>').join('')}});$('sessionModal').classList.add('show')}
+function closeSessionModal(){$('sessionModal').classList.remove('show')}
+// ---------------------------------------------------------------------------
+// Offcut Detection
+// Identifies empty rectangular regions on each sheet after nesting
+// Uses band-sweep algorithm:
+// 1. Find horizontal bands at piece boundaries
+// 2. Within each band, find free horizontal spans
+// 3. Merge vertically adjacent free spans into larger rectangles
+// 4. Filter out pieces smaller than 50mm minimum
+// ---------------------------------------------------------------------------
+
+function findOffcuts(sheet,pieces){
+  const MIN=50,EPS=1e-6;
+  const W=sheet.usableW,H=sheet.usableH;
+  if(!W||!H)return[];
+  const R=(pieces||[]).filter(p=>+p.pw>0&&+p.ph>0).map(p=>({x:+p.x||0,y:+p.y||0,w:+p.pw,h:+p.ph}));
+  if(!R.length)return[];
+  const ySet=new Set([0,H]);
+  R.forEach(r=>{ySet.add(r.y);ySet.add(r.y+r.h)});
+  const Y=[...ySet].sort((a,b)=>a-b);
+  const bands=Y.slice(0,-1).map((y0,i)=>{
+    const y1=Y[i+1];
+    if(y1-y0<EPS)return null;
+    const span=R.filter(r=>r.y<=y0&&r.y+r.h>=y1);
+    const xs=[0,...span.flatMap(r=>[r.x,r.x+r.w]),W].sort((a,b)=>a-b);
+    const free=[];
+    for(let j=0;j<xs.length-1;j++){
+      const a=xs[j],b=xs[j+1];
+      if(b-a<EPS)continue;
+      if(!span.some(r=>r.x<=a&&r.x+r.w>=b))free.push([a,b]);
+    }
+    return{y0,y1,free};
+  }).filter(Boolean);
+  const same=(f,a,b)=>Math.abs(f[0]-a)<EPS&&Math.abs(f[1]-b)<EPS;
+  const out=[];
+  bands.forEach((band,i)=>{
+    band.free.forEach(([x0,x1])=>{
+      if(i>0&&bands[i-1].free.some(f=>same(f,x0,x1)))return;
+      let j=i;
+      while(j+1<bands.length&&bands[j+1].free.some(f=>same(f,x0,x1)))j++;
+      const h=Math.round(bands[j].y1-band.y0);
+      const w=Math.round(x1-x0);
+      if(w>=MIN&&h>=MIN)out.push({x:Math.round(x0),y:Math.round(band.y0),w,h,material:sheet.material,thickness:sheet.thickness||'',texture:sheet.texture});
+    });
+  });
+  return out;
+}
+let offcuts=[];
+// Run offcut detection on all result sheets
+
+function detectOffcuts(){
+  offcuts=[];
+  results.forEach((r,si)=>{
+    if(!r.placedPieces||!r.placedPieces.length)return;
+    const off=findOffcuts(r,r.placedPieces);
+    offcuts.push(...off.map(o=>({...o,sheetIdx:si+1})));
+  });
+}
+function renderOffcutList(){
+  const el=$('offcutList');
+  if(!offcuts.length){el.innerHTML='<p style="color:#888;font-size:12px">No offcuts detected</p>'}
+  else{el.innerHTML='<table style="width:100%;font-size:12px"><thead><tr><th>#</th><th>Width</th><th>Height</th><th>Material</th><th>Thickness</th><th>Sheet</th><th></th></tr></thead><tbody>'+offcuts.map((o,i)=>'<tr><td>'+(i+1)+'</td><td>'+o.w+'mm</td><td>'+o.h+'mm</td><td>'+(o.material||'')+'</td><td>'+(o.thickness||'')+'mm</td><td>#'+o.sheetIdx+'</td><td><button class="btn btn-green" style="font-size:10px" onclick="saveOffcutAsStock('+i+')">Save</button> <button class="btn btn-red" style="font-size:10px" onclick="removeOffcut('+i+')">Del</button></td></tr>').join('')+'</tbody></table>'}
+}
+// Show offcut management modal with save/delete options
+
+function openOffcutModal(){
+  detectOffcuts();
+  renderOffcutList();
+  $('offcutModal').classList.add('show');
+}
+function closeOffcutModal(){$('offcutModal').classList.remove('show')}
+// Convert an offcut into a stock item for reuse in future nesting
+
+function saveOffcutAsStock(i){
+  const o=offcuts[i];
+  addStock();const s=stock[stock.length-1];
+  s.width=o.w;s.height=o.h;s.material=o.material;s.thickness=o.thickness;s.texture=o.texture||'V';s.preLamF=false;s.preLamB=false;s.ebThickT=0;s.ebThickR=0;s.ebThickB=0;s.ebThickL=0;
+  renderStock();toast('Offcut saved as stock');
+}
+function removeOffcut(i){offcuts.splice(i,1);renderOffcutList()}
+function saveAllOffcuts(){offcuts.forEach(o=>{addStock();const s=stock[stock.length-1];s.width=o.w;s.height=o.h;s.material=o.material;s.thickness=o.thickness;s.texture=o.texture||'V';s.preLamF=false;s.preLamB=false;s.ebThickT=0;s.ebThickR=0;s.ebThickB=0;s.ebThickL=0});renderStock();closeOffcutModal();toast(offcuts.length+' offcuts saved as stock')}
+// ---------------------------------------------------------------------------
+// Excel-Style Copy/Paste
+// Allows pasting tab-separated data directly from Excel
+// Supports both pieces and stock table formats
+// ---------------------------------------------------------------------------
+
+let pasteTarget='pieces';
+function openPasteModal(target){
+  pasteTarget=target;
+  $('pasteModalTitle').textContent=target==='pieces'?'Paste Pieces':'Paste Stock';
+  $('pasteArea').value='';$('pastePreview').textContent='';
+  $('pasteModal').classList.add('show');
+  setTimeout(()=>$('pasteArea').focus(),100);
+}
+function closePasteModal(){$('pasteModal').classList.remove('show')}
+// Parse tab-separated values text into a 2D array of trimmed strings
+
+function parseTSV(text){
+  const lines=text.trim().split('\n').filter(l=>l.trim());
+  return lines.map(line=>line.split('\t').map(c=>c.trim()));
+}
+$('pasteArea').addEventListener('input',function(){
+  const rows=parseTSV(this.value);
+  $('pastePreview').textContent=rows.length?'Preview: '+rows.length+' rows detected':'';
+});
+// Process pasted data: parse rows, validate, and add to pieces or stock
+// Pieces columns: Width, Height, Qty, Thickness, Material, Texture, Label, EB-T/R/B/L
+// Stock columns: Width, Height, Qty, Thickness, Material, Texture, Label
+
+function confirmPaste(){
+  const rows=parseTSV($('pasteArea').value);
+  if(!rows.length){toast('No data to paste');return}
+  let added=0;
+  if(pasteTarget==='pieces'){
+    rows.forEach(r=>{
+      if(r.length<2)return;
+      const w=parseFloat(r[0])||0;const h=parseFloat(r[1])||0;
+      if(w<=0||h<=0)return;
+      const q=r.length>2?parseInt(r[2])||1:1;
+      const thick=r.length>3?parseFloat(r[3])||settings.sheetThick:settings.sheetThick;
+      const mat=r.length>4?r[4]||settings.material:settings.material;
+      let tex='V';
+      if(r.length>5){const t=r[5].toUpperCase();if(t==='V'||t==='F'||t==='H')tex=t}
+      const lbl=r.length>6?r[6]:'';
+      let ebT='\u2014',ebR='\u2014',ebB='\u2014',ebL='\u2014';
+      if(r.length>7)ebT=r[7]||'\u2014';
+      if(r.length>8)ebR=r[8]||'\u2014';
+      if(r.length>9)ebB=r[9]||'\u2014';
+      if(r.length>10)ebL=r[10]||'\u2014';
+      pieces.push({id:genId(),length:h,width:w,qty:q,thickness:thick,material:mat,texture:tex,label:lbl,ebT,ebR,ebB,ebL,color:getColor()});
+      added++;
+    });
+    renderPieces();
+  }else{
+    rows.forEach(r=>{
+      if(r.length<2)return;
+      const w=parseFloat(r[0])||0;const h=parseFloat(r[1])||0;
+      if(w<=0||h<=0)return;
+      const q=r.length>2?parseInt(r[2])||1:1;
+      const thick=r.length>3?parseFloat(r[3])||settings.sheetThick:settings.sheetThick;
+      const mat=r.length>4?r[4]||settings.material:settings.material;
+      let tex='V';
+      if(r.length>5){const t=r[5].toUpperCase();if(t==='V'||t==='F'||t==='H')tex=t}
+      const lbl=r.length>6?r[6]:'';
+      stock.push({id:genId(),width:w,length:h,qty:q,thickness:thick,material:mat,texture:tex,label:lbl,price:0,preLamF:false,preLamB:false,ebThickT:0,ebThickR:0,ebThickB:0,ebThickL:0,priority:0,color:getColor()});
+      added++;
+    });
+    renderStock();
+  }
+  closePasteModal();
+  toast(added+' rows pasted');
+}
+// Copy table data to clipboard in TSV format (pasteable to Excel)
+// Types: 'pieces', 'stock', or 'placed' (nesting results)
+
+function copyTable(type){
+  let headers,data;
+  if(type==='pieces'){
+    headers=['Width','Height','Qty','Thickness','Material','Texture','Label','EB-T','EB-R','EB-B','EB-L'];
+    data=pieces.map(p=>[p.width,p.length,p.qty,p.thickness,p.material,p.texture,p.label,p.ebT,p.ebR,p.ebB,p.ebL]);
+  }else if(type==='stock'){
+    headers=['Width','Height','Qty','Thickness','Material','Texture','Label','Price','TrimT','TrimL','TrimB','TrimR','PF','PB','ET','ER','EB','EL','Priority'];
+    data=stock.map(s=>[s.width,s.length,s.qty,s.thickness,s.material,s.texture,s.label,s.price,s.trimT,s.trimL,s.trimB,s.trimR,s.preLamF?1:0,s.preLamB?1:0,s.ebThickT>0?1:0,s.ebThickR>0?1:0,s.ebThickB>0?1:0,s.ebThickL>0?1:0,s.priority]);
+  }else{
+    headers=['Sheet','Label','Width','Height','X','Y','Rotated','Material','Thickness'];
+    data=[];
+    results.forEach((r,si)=>{r.placedPieces.forEach(p=>{data.push([si+1,p.label,p.origWid,p.origLen,Math.round(p.x),Math.round(p.y),p.rot?'Yes':'No',p.material,p.thickness])})});
+  }
+  const tsv=headers.join('\t')+'\n'+data.map(r=>r.join('\t')).join('\n');
+  navigator.clipboard.writeText(tsv).then(()=>toast(type+' copied — paste into Excel')).catch(()=>toast('Copy failed'));
+}
+
+// ---------------------------------------------------------------------------
+// Zoom & Pan Controls
+// Controls canvas magnification (10% - 1000%) and panning
+// Mouse wheel = zoom centered on cursor
+// Click-drag = pan the view
+// ---------------------------------------------------------------------------
+
+function zoomIn(){zoomScale=Math.min(zoomScale*1.25,10);drawSheet()}
+function zoomOut(){zoomScale=Math.max(zoomScale/1.25,0.1);drawSheet()}
+function resetZoom(){zoomScale=1;zoomX=0;zoomY=0;drawSheet()}
+// Self-executing function to initialize pan/zoom event listeners
+// mousedown = start panning, mousemove = pan, mouseup = stop panning
+// wheel = zoom in/out centered on cursor position
+// context menu = disabled (right-click handled elsewhere)
+
+(function initPanZoom(){
+  var c=$('nestCanvas');
+  c.addEventListener('mousedown',function(e){
+    if(e.button===0){isPanning=true;panStartX=e.clientX-zoomX;panStartY=e.clientY-zoomY;c.style.cursor='grabbing'}
+  });
+  window.addEventListener('mousemove',function(e){
+    if(!isPanning)return;
+    zoomX=e.clientX-panStartX;zoomY=e.clientY-panStartY;drawSheet();
+  });
+  window.addEventListener('mouseup',function(){isPanning=false;var c=$('nestCanvas');if(c)c.style.cursor=''});
+  c.addEventListener('wheel',function(e){
+    e.preventDefault();
+    var rect=c.getBoundingClientRect();
+    var mx=e.clientX-rect.left;var my=e.clientY-rect.top;
+    var oldScale=zoomScale;
+    if(e.deltaY<0){zoomScale=Math.min(zoomScale*1.1,10)}else{zoomScale=Math.max(zoomScale/1.1,0.1)}
+    var factor=zoomScale/oldScale;
+    zoomX=mx-factor*(mx-zoomX);
+    zoomY=my-factor*(my-zoomY);
+    drawSheet();
+  },{passive:false});
+  c.addEventListener('contextmenu',function(e){e.preventDefault()});
+})();
+// ---------------------------------------------------------------------------
+// SVG/PNG Export
+// ---------------------------------------------------------------------------
+// Render a nesting result sheet as an SVG string
+// Includes: sheet outline, placed pieces with colors, texture hatching,
+// labels, and dimension text. Used for both SVG and PNG export.
+// Scale factor (default 3) controls resolution: 3x = high quality
+
+function renderSheetToSVG(r,scale){
+  scale=scale||3;
+  var w=r.sheetW*scale;var h=r.sheetH*scale;
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">';
+  svg+='<rect width="'+w+'" height="'+h+'" fill="#fff"/>';
+  svg+='<rect x="0" y="0" width="'+w+'" height="'+h+'" fill="none" stroke="#0066cc" stroke-width="2"/>';
+  svg+='<text x="'+w/2+'" y="-6" text-anchor="middle" font-size="'+11*scale+'" fill="#333" font-family="Arial">'+Math.round(r.sheetW)+' mm</text>';
+  r.placedPieces.forEach(function(p){
+    var px=p.x*scale,py=p.y*scale,pw=p.pw*scale,ph=p.ph*scale;
+    svg+='<rect x="'+px+'" y="'+py+'" width="'+pw+'" height="'+ph+'" fill="'+(p.color||'#4a90d9')+'" fill-opacity="0.35" stroke="'+(p.color||'#4a90d9')+'" stroke-width="1.5"/>';
+    if(p.texture==='H'){
+      for(var ly=8*scale;ly<ph;ly+=8*scale){svg+='<line x1="'+px+'" y1="'+(py+ly)+'" x2="'+(px+pw)+'" y2="'+(py+ly)+'" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.3" stroke-width="0.5"/>'}
+      var ay=py+ph/2,ax=px+pw/2;
+      svg+='<line x1="'+ax+'" y1="'+(ay-6*scale)+'" x2="'+ax+'" y2="'+(ay+6*scale)+'" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.5" stroke-width="1"/>';
+      svg+='<polyline points="'+(ax-3*scale)+','+(ay+3*scale)+' '+ax+','+(ay+6*scale)+' '+(ax+3*scale)+','+(ay+3*scale)+'" fill="none" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.5" stroke-width="1"/>';
+    }else if(p.texture==='V'&&!p.rot){
+      for(var lx=8*scale;lx<pw;lx+=8*scale){svg+='<line x1="'+(px+lx)+'" y1="'+py+'" x2="'+(px+lx)+'" y2="'+(py+ph)+'" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.3" stroke-width="0.5"/>'}
+      var ay=py+ph/2,ax=px+pw/2;
+      svg+='<line x1="'+(ax-6*scale)+'" y1="'+ay+'" x2="'+(ax+6*scale)+'" y2="'+ay+'" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.5" stroke-width="1"/>';
+      svg+='<polyline points="'+(ax+3*scale)+','+(ay-3*scale)+' '+(ax+6*scale)+','+ay+' '+(ax+3*scale)+','+(ay+3*scale)+'" fill="none" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.5" stroke-width="1"/>';
+    }else{
+      for(var lx=8*scale;lx<pw;lx+=8*scale){svg+='<line x1="'+(px+lx)+'" y1="'+py+'" x2="'+(px+lx)+'" y2="'+(py+ph)+'" stroke="'+(p.color||'#4a90d9')+'" stroke-opacity="0.3" stroke-width="0.5"/>'}
+    }
+    var fontSize=Math.max(8,Math.min(12,p.pw/8))*scale;
+    var lines=[];
+    if(p.label)lines.push(p.label);
+    lines.push(Math.round(p.origWid)+'x'+Math.round(p.origLen));
+    if(p.rot)lines.push('rot');
+    var lineH=fontSize+2*scale;var startY=py+ph/2-(lines.length*lineH)/2;
+    lines.forEach(function(ln,li){
+      svg+='<text x="'+(px+pw/2)+'" y="'+(startY+li*lineH+lineH/2)+'" text-anchor="middle" dominant-baseline="central" font-size="'+fontSize+'" fill="#000" font-family="Arial">'+ln+'</text>';
+    });
+  });
+  svg+='</svg>';
+  return svg;
+}
+// Lazy-load JSZip library from CDN (only when needed for ZIP export)
+
+function loadJSZip(cb){
+  if(window.JSZip){cb();return}
+  var s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+  s.onload=function(){cb()};
+  s.onerror=function(){toast('Failed to load JSZip library')};
+  document.head.appendChild(s);
+}
+// Export all sheets as individual SVG files in a ZIP archive
+// Each sheet is saved as "Sheet_N.svg" at 3x scale for high resolution
+
+function exportAllSheetsSVG(){
+  if(!results.length){toast('Run nesting first');return}
+  loadJSZip(function(){
+    var zip=new JSZip();
+    results.forEach(function(r,i){
+      var svg=renderSheetToSVG(r,3);
+      zip.file('Sheet_'+(i+1)+'.svg',svg);
+    });
+    zip.generateAsync({type:'blob'}).then(function(blob){
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nesting_sheets.svg.zip';a.click();
+      toast('SVG files exported as ZIP');
+    });
+  });
+}
+// Export all sheets as high-resolution PNG files in a ZIP archive
+// Uses canvas to render SVG, then converts to PNG via toBlob()
+// Each sheet is saved as "Sheet_N.png" at 3x scale
+
+function exportAllSheetsPNG(){
+  if(!results.length){toast('Run nesting first');return}
+  loadJSZip(function(){
+    var zip=new JSZip();var done=0;var total=results.length;
+    results.forEach(function(r,i){
+      var svg=renderSheetToSVG(r,3);
+      var img=new Image();
+      var blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
+      var url=URL.createObjectURL(blob);
+      img.onload=function(){
+        var c=document.createElement('canvas');
+        c.width=img.width;c.height=img.height;
+        var ctx=c.getContext('2d');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+        ctx.drawImage(img,0,0);
+        URL.revokeObjectURL(url);
+        c.toBlob(function(pngBlob){
+          zip.file('Sheet_'+(i+1)+'.png',pngBlob);
+          done++;
+          if(done===total){
+            zip.generateAsync({type:'blob'}).then(function(zipBlob){
+              var a=document.createElement('a');a.href=URL.createObjectURL(zipBlob);a.download='nesting_sheets.png.zip';a.click();
+              toast('PNG files exported as ZIP');
+            });
+          }
+        },'image/png');
+      };
+      img.src=url;
+    });
+  });
+}
+
+// Initialize IndexedDB and auto-load last session
+// Wrapped in try-catch for environments where IndexedDB is unavailable
+
+try{initDB()}catch(e){console.log('DB init skipped:',e)}
+</script>
+</body>
+</html>
++totalCost.toFixed(2);
+  activeSheet=0;renderSheetTabs();drawSheet();
+  unplacedItems=items.filter(p=>!p.placed);
+  renderUnplaced();
+  toast('Nesting complete: '+placedCount+'/'+totalCount+' placed on '+results.length+' sheets');
+}
+// Collision detection: check if a piece at (x,y) with dimensions (pw,ph)
+// fits within the sheet and doesn't overlap any already-placed pieces
+// Kerf/2 is added as clearance between adjacent pieces
+
+function canPlace(x,y,pw,ph,placed,sheetW,sheetH,kerf){
+  if(x<0||y<0||x+pw>sheetW||y+ph>sheetH)return false;
+  for(const p of placed){
+    const g=kerf/2;
+    if(!(x>=p.x+p.pw+g||x+pw<=p.x-g||y>=p.y+p.ph+g||y+ph<=p.y-g))return false;
+  }
+  return true;
+}
+// Show pieces that couldn't be placed (too large or no matching stock)
+
+function renderUnplaced(){
+  const sec=$('unplacedSection'),list=$('unplacedList'),cnt=$('unplacedCount');
+  if(!unplacedItems.length){sec.style.display='none';return}
+  sec.style.display='flex';
+  cnt.textContent='('+unplacedItems.length+')';
+  const maxSW=stock.reduce((m,s)=>Math.max(m,+s.width||0),0);
+  const maxSH=stock.reduce((m,s)=>Math.max(m,+s.length||0),0);
+  let h='<table><thead><tr><th>#</th><th>Width</th><th>Height</th><th>Qty</th><th>Thickness</th><th>Material</th><th>Texture</th><th>Label</th><th>Reason</th></tr></thead><tbody>';
+  unplacedItems.forEach((p,i)=>{
+    const tooBig=(+p.origLen>maxSH&&+p.origLen>maxSW&&+p.origWid>maxSH&&+p.origWid>maxSW);
+    const reason=tooBig?'Too large for any stock':'No matching stock or space';
+    h+='<tr><td>'+(i+1)+'</td><td>'+p.origWid+'</td><td>'+p.origLen+'</td><td>1</td><td>'+(p.thickness||'')+'</td><td>'+p.material+'</td><td>'+p.texture+'</td><td>'+p.label+'</td><td style="color:#c00">'+reason+'</td></tr>';
+  });
+  h+='</tbody></table>';
+  list.innerHTML=h;
+}
+function copyUnplaced(){
+  if(!unplacedItems.length){toast('No unplaced pieces');return}
+  let data='Width\tHeight\tQty\tThickness\tMaterial\tTexture\tLabel\tReason\n';
+  unplacedItems.forEach(p=>{
+    const reason=(+p.origLen>settings.sheetL&&+p.origLen>settings.sheetW&&+p.origWid>settings.sheetL&&+p.origWid>settings.sheetW)?'Too large':'No space';
+    data+=p.origWid+'\t'+p.origLen+'\t1\t'+(p.thickness||'')+'\t'+p.material+'\t'+p.texture+'\t'+p.label+'\t'+reason+'\n';
+  });
+  const ta=document.createElement('textarea');
+  ta.value=data;ta.style.position='fixed';ta.style.left='-9999px';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast('Unplaced pieces copied!')}
+  catch(e){toast('Copy failed')}document.body.removeChild(ta);
+}
+// Render sheet tab navigation (one tab per result sheet)
+
+function renderSheetTabs(){
+  // Clear and rebuild sheet tab bar
+
+const c=$('sheetTabs');c.innerHTML='';
+  results.forEach((r,i)=>{
+    const t=document.createElement('div');
+    t.className='sheet-tab'+(i===activeSheet?' active':'');
+    t.textContent='#'+(i+1);
+    t.onclick=()=>{activeSheet=i;renderSheetTabs();drawSheet()};c.appendChild(t);
+  });
+  if(!results.length){const t=document.createElement('div');t.className='sheet-tab active';t.textContent='(no sheets)';c.appendChild(t)}
+}
+var zoomScale=1,zoomX=0,zoomY=0,isPanning=false,panStartX=0,panStartY=0;
+// ---------------------------------------------------------------------------
+// Canvas Rendering
+// Draws the nesting result on an HTML5 canvas with:
+// - Sheet outline and grid lines (100mm spacing)
+// - Trim zones (gray overlay)
+// - Placed pieces with color, texture hatching, and labels
+// - Waste visualization (red overlay when enabled)
+// - Zoom and pan support
+// ---------------------------------------------------------------------------
+
+function drawSheet(){
+  const canvas=$('nestCanvas');const ctx=canvas.getContext('2d');const wrap=$('canvasWrap');
+  if(!results.length){
+    const cw=Math.max(wrap.clientWidth-20,300);const ch=Math.min(200,cw*0.5);
+    canvas.width=cw;canvas.height=ch;
+    ctx.fillStyle='#f9f9f9';ctx.fillRect(0,0,cw,ch);
+    ctx.fillStyle='#999';ctx.font='14px Segoe UI';ctx.textAlign='center';
+    ctx.fillText('Run nesting to see results',cw/2,ch/2);
+    $('sheetInfo').textContent='No sheets placed yet';return;
+  }
+  const r=results[activeSheet];if(!r)return;
+  const padding=60;
+  const availW=wrap.clientWidth-padding*2-20;const availH=wrap.clientHeight-padding*2-20;
+  const baseScale=Math.min(availW/r.sheetW,availH/r.sheetH,1);
+  const scale=baseScale*zoomScale;
+  const cw=Math.ceil(r.sheetW*scale)+padding*2;const ch=Math.ceil(r.sheetH*scale)+padding*2;
+  canvas.width=cw;canvas.height=ch;
+  const ox=padding+zoomX,oy=padding+zoomY;
+  ctx.fillStyle='#f0f0f0';ctx.fillRect(0,0,cw,ch);
+  ctx.fillStyle='#fff';ctx.fillRect(ox,oy,r.sheetW*scale,r.sheetH*scale);
+  ctx.strokeStyle='#e8e8e8';ctx.lineWidth=0.5;
+  for(let gx=100;gx<r.sheetW;gx+=100){ctx.beginPath();ctx.moveTo(ox+gx*scale,oy);ctx.lineTo(ox+gx*scale,oy+r.sheetH*scale);ctx.stroke()}
+  for(let gy=100;gy<r.sheetH;gy+=100){ctx.beginPath();ctx.moveTo(ox,oy+gy*scale);ctx.lineTo(ox+r.sheetW*scale,oy+gy*scale);ctx.stroke()}
+  if(r.trimT||r.trimL||r.trimB||r.trimR){
+    ctx.fillStyle='rgba(200,200,200,0.3)';
+    if(r.trimT)ctx.fillRect(ox,oy,r.sheetW*scale,r.trimT*scale);
+    if(r.trimB)ctx.fillRect(ox,oy+(r.sheetH-r.trimB)*scale,r.sheetW*scale,r.trimB*scale);
+    if(r.trimL)ctx.fillRect(ox,oy,r.trimL*scale,r.sheetH*scale);
+    if(r.trimR)ctx.fillRect(ox+(r.sheetW-r.trimR)*scale,oy,r.trimR*scale,r.sheetH*scale);
+  }
+  const showSize=$('optSize').checked;const showLabel=$('optLabel').checked;const showCutIdx=$('optCutIndex').checked;const showGuillotine=$('optGuillotine').checked;
   r.placedPieces.forEach((p,idx)=>{
     const px=ox+p.x*scale;const py=oy+p.y*scale;const pw=p.pw*scale;const ph=p.ph*scale;
     ctx.fillStyle=p.color||'#4a90d9';ctx.globalAlpha=0.35;ctx.fillRect(px,py,pw,ph);ctx.globalAlpha=1;
@@ -2137,6 +2956,9 @@ function drawSheet(){
       if(!occupied[gy][gx])ctx.fillRect(ox+gx*grid*scale,oy+gy*grid*scale,grid*scale,grid*scale);
     }
   }
+  var showCutOrder=$('optCutOrder').checked;
+  if(showCutOrder){r.placedPieces.forEach(function(p,idx){var px=ox+p.x*scale;var py=oy+p.y*scale;ctx.fillStyle='#a3e635';ctx.beginPath();ctx.arc(px+8,py+8,8*scale,0,Math.PI*2);ctx.fill();ctx.fillStyle='#0f0f1a';ctx.font='bold '+Math.max(8,10*scale)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(''+(idx+1),px+8,py+8)})}
+  if(showGuillotine&&r.placedPieces.length>1){ctx.setLineDash([4,4]);ctx.strokeStyle='#ff6b6b';ctx.lineWidth=1;r.placedPieces.forEach(function(p){var px=ox+p.x*scale;var py=oy+p.y*scale;var pw=p.pw*scale;var ph=p.ph*scale;ctx.beginPath();ctx.moveTo(px,oy);ctx.lineTo(px,oy+r.sheetH*scale);ctx.stroke();ctx.beginPath();ctx.moveTo(px+pw,oy);ctx.lineTo(px+pw,oy+r.sheetH*scale);ctx.stroke();ctx.beginPath();ctx.moveTo(ox,py);ctx.lineTo(ox+r.sheetW*scale,py);ctx.stroke();ctx.beginPath();ctx.moveTo(ox,py+ph);ctx.lineTo(ox+r.sheetW*scale,py+ph);ctx.stroke()});ctx.setLineDash([])}
   ctx.strokeStyle='#0066cc';ctx.lineWidth=2;ctx.strokeRect(ox,oy,r.sheetW*scale,r.sheetH*scale);
   ctx.fillStyle='#333';ctx.font='11px Segoe UI';ctx.textAlign='center';ctx.textBaseline='top';
   ctx.fillText(Math.round(r.sheetW)+' mm',ox+r.sheetW*scale/2,oy-18);
